@@ -1,0 +1,6 @@
+# First Antigravity task | E00
+Copy package into a new private repository root (verify `git rev-parse --show-toplevel` points to that repo root, not a parent folder). Open that folder in Antigravity. Paste the prompt below. Do not start feature implementation yet.
+
+---
+Act as the implementation engineer for BELONG. Read AGENTS.md and all docs, including the ADR and risk register. Execute E00 only. First inspect the workspace and propose a short plan, identify conflicts and verify supported compatible versions of Node LTS, pnpm, Next.js, TypeScript and testing tools. Do not invent unresolved business rules. After owner approval, scaffold the modular Next.js application, strict TypeScript, linting, formatting, minimal health endpoint, test harness, environment validation, .env.example with placeholders, .gitignore and GitHub Actions CI. Keep docs intact. Use synthetic data only. Do not provision cloud resources, configure live payments, deploy, or implement commerce features. Run lint, typecheck, tests and build; report exact results, changed files, limitations and next task. Stop for review. In a separate Antigravity session, review the diff against E00 and AGENTS.md; report defects before fixes. Owner approves merge.
+---
