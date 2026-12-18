@@ -21,7 +21,10 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
     await requireAdminWithMfa();
   } catch {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-[#0b0b0b] p-6 text-center text-[#f5f0e6]">
+      <main
+        id="main-content"
+        className="flex min-h-screen flex-col items-center justify-center bg-[#0b0b0b] p-6 text-center text-[#f5f0e6]"
+      >
         <h1 className="text-xl uppercase tracking-[0.2em]">Admin Access Restricted</h1>
         <p className="mt-2 text-sm text-[#f5f0e6]/70">
           Verified administrator session with multi-factor authentication (aal2) is required.
@@ -48,7 +51,7 @@ export default async function AdminProductsPage({ searchParams }: AdminProductsP
   if (page.nextCursor) nextParams.set('cursor', page.nextCursor);
 
   return (
-    <main className="min-h-screen bg-[#0b0b0b] p-6 text-[#f5f0e6]">
+    <main id="main-content" className="min-h-screen bg-[#0b0b0b] p-6 text-[#f5f0e6]">
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-col gap-4 border-b border-[#f5f0e6]/15 pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>

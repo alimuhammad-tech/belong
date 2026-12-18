@@ -1,7 +1,10 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { StorefrontFooter } from '@/components/StorefrontFooter';
 import { StorefrontHeader } from '@/components/StorefrontHeader';
 import { AppError } from '@/lib/api-error';
+import { getServerEnv } from '@/lib/env';
 import {
   formatInrFromPaise,
   getPublicProductBySlug,
@@ -10,6 +13,36 @@ import {
 import { slugSchema } from '@/modules/catalogue/catalogue.types';
 
 export const revalidate = 60;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const parsed = slugSchema.safeParse(slug);
+  if (!parsed.success) {
+    return { title: 'Product Not Found' };
+  }
+  try {
+    const product = await getPublicProductBySlug(parsed.data);
+    return {
+      title: product.title,
+      description: product.description ?? `${product.title} from BELONG.`,
+      alternates: { canonical: `/products/${product.slug}` },
+      openGraph: {
+        title: product.title,
+        description: product.description ?? `${product.title} from BELONG.`,
+        url: `/products/${product.slug}`,
+      },
+    };
+  } catch (error) {
+    if (error instanceof AppError && error.status === 404) {
+      return { title: 'Product Not Found' };
+    }
+    return { title: 'Product' };
+  }
+}
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -29,12 +62,30 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   }
 
   const collections = await listPublicCollections().catch(() => []);
+  const baseUrl = getServerEnv().APP_URL.replace(/\/+$/, '');
+  const productUrl = `${baseUrl}/products/${product.slug}`;
+  const offers = product.variants.map((variant) => ({
+    '@type': 'Offer',
+    sku: variant.sku,
+    url: productUrl,
+    priceCurrency: 'INR',
+    price: (variant.pricePaise / 100).toFixed(2),
+  }));
+  const productJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.title,
+    url: productUrl,
+    description: product.description ?? `${product.title} from BELONG.`,
+    sku: product.variants[0]?.sku,
+    offers: offers.length === 1 ? offers[0] : offers.length > 1 ? offers : undefined,
+  };
 
   return (
     <div className="min-h-screen bg-[#0b0b0b] text-[#f5f0e6]">
       <StorefrontHeader collections={collections} />
 
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <main id="main-content" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <Link
           href="/products"
           className="text-xs uppercase tracking-[0.18em] text-[#f5f0e6]/65 hover:text-[#f5f0e6]"
@@ -127,7 +178,14 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
             ) : null}
           </div>
         </div>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(productJsonLd).replace(/</g, '\\u003c'),
+          }}
+        />
       </main>
+      <StorefrontFooter />
     </div>
   );
 }

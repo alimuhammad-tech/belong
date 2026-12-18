@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { StorefrontFooter } from '@/components/StorefrontFooter';
 import { StorefrontHeader } from '@/components/StorefrontHeader';
 import {
   formatInrFromPaise,
@@ -40,7 +41,7 @@ export default async function HomePage() {
     <div className="min-h-screen bg-[#0b0b0b] text-[#f5f0e6]">
       <StorefrontHeader collections={collections} />
 
-      <main>
+      <main id="main-content">
         {/* Full-width hero slideshow placeholder */}
         <section
           aria-label="Hero showcase"
@@ -154,6 +155,7 @@ export default async function HomePage() {
           )}
         </section>
       </main>
+      <StorefrontFooter />
     </div>
   );
 }
