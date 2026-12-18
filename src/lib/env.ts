@@ -20,7 +20,10 @@ export const serverOnlyEnvSchema = z.object({
   RAZORPAY_WEBHOOK_SECRET: optionalNonEmptyString,
   SMTP_HOST: optionalNonEmptyString,
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  SMTP_USER: optionalNonEmptyString,
+  SMTP_PASS: optionalNonEmptyString,
   EMAIL_FROM: z.email().optional(),
+  OUTBOX_RUNNER_SECRET: optionalNonEmptyString,
 });
 
 export const serverEnvSchema = publicEnvSchema.extend(serverOnlyEnvSchema.shape);
