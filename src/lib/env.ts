@@ -6,6 +6,7 @@ const optionalNonEmptyString = z.string().trim().min(1).optional();
 export const publicEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   APP_URL: z.url().default('http://localhost:3000'),
+  ADMIN_URL: z.url().default('http://admin.localhost:3000'),
   NEXT_PUBLIC_SUPABASE_URL: z.url().optional(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalNonEmptyString,
 });

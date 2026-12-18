@@ -3,7 +3,7 @@ import { AppError } from '@/lib/api-error';
 import { getServerEnv } from '@/lib/env';
 
 /**
- * Verifies Origin (or Referer fallback) matches APP_URL on cookie-authenticated mutations.
+ * Verifies Origin (or Referer fallback) matches the expected origin on cookie-authenticated mutations.
  */
 export function assertSameOrigin(request: Request, allowedOrigin?: string): void {
   const expectedOrigin = allowedOrigin ?? new URL(getServerEnv().APP_URL).origin;
@@ -29,4 +29,12 @@ export function assertSameOrigin(request: Request, allowedOrigin?: string): void
   }
 
   throw new AppError(403, 'FORBIDDEN', 'Missing or invalid request origin.');
+}
+
+/**
+ * Verifies Origin (or Referer fallback) matches ADMIN_URL for admin subdomain mutations (ADR 0003).
+ */
+export function assertSameAdminOrigin(request: Request): void {
+  const expectedOrigin = new URL(getServerEnv().ADMIN_URL).origin;
+  assertSameOrigin(request, expectedOrigin);
 }
