@@ -1,0 +1,29 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { AppError, toErrorResponse } from '@/lib/api-error';
+import { assertSameOrigin } from '@/lib/csrf';
+import { deleteOwnAddress } from '@/modules/identity';
+
+export const dynamic = 'force-dynamic';
+
+const uuidSchema = z.uuid();
+
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
+  try {
+    assertSameOrigin(request);
+
+    const { id } = await context.params;
+    const parsedId = uuidSchema.safeParse(id);
+    if (!parsedId.success) {
+      throw new AppError(400, 'BAD_REQUEST', 'Invalid address identifier.');
+    }
+
+    await deleteOwnAddress(parsedId.data);
+    return NextResponse.json(
+      { deleted: true },
+      { status: 200, headers: { 'Cache-Control': 'no-store' } },
+    );
+  } catch (error) {
+    return toErrorResponse(error);
+  }
+}

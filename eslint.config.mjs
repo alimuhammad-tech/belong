@@ -14,5 +14,6 @@ export default defineConfig([
     'next-env.d.ts',
     'node_modules/**',
     'coverage/**',
+    'src/generated/**',
   ]),
 ]);
