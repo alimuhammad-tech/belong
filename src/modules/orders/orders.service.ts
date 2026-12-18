@@ -6,6 +6,7 @@ import {
   type IdentityDependencies,
 } from '@/modules/identity/identity.service';
 import { razorpayRestClient, type RazorpayClient } from '@/modules/payments/razorpay.client';
+import { enqueueNotificationJob, type EnqueueOutboxJobInput } from '@/modules/notifications';
 import { prismaOrdersRepository, type OrdersRepository } from './orders.repository';
 import type { CreateOrderInput, OrderDto, PaginatedOrdersDto } from './orders.types';
 
@@ -13,6 +14,7 @@ export interface OrdersDependencies {
   repository: OrdersRepository;
   identityDeps?: IdentityDependencies;
   razorpayClient?: RazorpayClient;
+  enqueueNotification?: (input: EnqueueOutboxJobInput) => Promise<void>;
 }
 
 const defaultDeps: OrdersDependencies = {
@@ -51,6 +53,22 @@ export async function createCheckoutOrder(
       providerOrderId,
       amountPaise: order.totalPaise,
     });
+  }
+
+  if (order.paymentMethod === 'cod' && order.status === 'confirmed') {
+    const enqueue = deps.enqueueNotification ?? enqueueNotificationJob;
+    try {
+      await enqueue({
+        type: 'order.confirmed',
+        dedupeKey: `order.confirmed:${order.id}`,
+        payload: {
+          orderId: order.id,
+          paymentMethod: order.paymentMethod,
+        },
+      });
+    } catch {
+      // Outbox/email outage must never lose or fail a confirmed order (T13).
+    }
   }
 
   return order;

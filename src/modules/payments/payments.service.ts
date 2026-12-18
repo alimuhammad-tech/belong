@@ -6,6 +6,7 @@ import {
   requireVerifiedUser,
   type IdentityDependencies,
 } from '@/modules/identity/identity.service';
+import { enqueueNotificationJob, type EnqueueOutboxJobInput } from '@/modules/notifications';
 import { verifyRazorpayPaymentSignature, verifyRazorpayWebhookSignature } from './payments.crypto';
 import { prismaPaymentsRepository, type PaymentsRepository } from './payments.repository';
 import {
@@ -21,6 +22,7 @@ export interface PaymentsDependencies {
   razorpayClient?: RazorpayClient;
   getKeySecret?: () => string | undefined;
   getWebhookSecret?: () => string | undefined;
+  enqueueNotification?: (input: EnqueueOutboxJobInput) => Promise<void>;
 }
 
 const defaultDeps: PaymentsDependencies = {
@@ -74,12 +76,30 @@ export async function verifyClientPayment(
     throw new AppError(422, 'UNPROCESSABLE_ENTITY', 'Payment is not captured or details mismatch.');
   }
 
-  return deps.repository.recordCapturedPayment({
+  const result = await deps.repository.recordCapturedPayment({
     providerOrderId: input.razorpayOrderId,
     providerPaymentId: input.razorpayPaymentId,
     amountPaise: providerPayment.amountPaise,
     currency: providerPayment.currency,
   });
+
+  if (result.orderStatus === 'confirmed') {
+    const enqueue = deps.enqueueNotification ?? enqueueNotificationJob;
+    try {
+      await enqueue({
+        type: 'order.confirmed',
+        dedupeKey: `order.confirmed:${result.orderId}`,
+        payload: {
+          orderId: result.orderId,
+          paymentMethod: 'online',
+        },
+      });
+    } catch {
+      // Outbox/email outage must never fail payment confirmation (T13).
+    }
+  }
+
+  return result;
 }
 
 /**
@@ -142,12 +162,28 @@ export async function processRazorpayWebhook(
       return { status: 'ignored' };
     }
 
-    await deps.repository.recordCapturedPayment({
+    const result = await deps.repository.recordCapturedPayment({
       providerOrderId: paymentEntity.order_id,
       providerPaymentId: paymentEntity.id,
       amountPaise: paymentEntity.amount,
       currency: paymentEntity.currency,
     });
+
+    if (result.orderStatus === 'confirmed') {
+      const enqueue = deps.enqueueNotification ?? enqueueNotificationJob;
+      try {
+        await enqueue({
+          type: 'order.confirmed',
+          dedupeKey: `order.confirmed:${result.orderId}`,
+          payload: {
+            orderId: result.orderId,
+            paymentMethod: 'online',
+          },
+        });
+      } catch {
+        // Outbox/email outage must never fail webhook payment confirmation (T13).
+      }
+    }
 
     await deps.repository.markWebhookEvent(receipt.id, 'processed');
     return { status: 'processed' };

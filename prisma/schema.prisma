@@ -104,6 +104,19 @@ enum RefundStatus {
   failed
 }
 
+enum ReviewStatus {
+  pending
+  approved
+  rejected
+}
+
+enum OutboxJobStatus {
+  pending
+  processing
+  succeeded
+  failed
+}
+
 model Profile {
   id        String    @id @db.Uuid
   role      UserRole  @default(customer)
@@ -114,6 +127,8 @@ model Profile {
   quotes    CheckoutQuote[]
   coupons   CouponRedemption[]
   orders    Order[]
+  wishlist  WishlistItem[]
+  reviews   Review[]
 
   @@map("profiles")
 }
@@ -167,6 +182,7 @@ model Product {
   variants    Variant[]
   collections ProductCollection[]
   media       Media[]
+  reviews     Review[]
 
   @@index([status, createdAt(sort: Desc), id(sort: Desc)])
   @@map("products")
@@ -190,6 +206,7 @@ model Variant {
   preorderBatches PreorderBatch[]
   reservations    Reservation[]
   cartItems       CartItem[]
+  wishlistItems   WishlistItem[]
 
   @@index([productId])
   @@map("variants")
@@ -469,6 +486,7 @@ model OrderItem {
 
   order         Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
   shipmentItems ShipmentItem[]
+  review        Review?
 
   @@index([orderId])
   @@map("order_items")
@@ -612,4 +630,55 @@ model Refund {
   @@index([orderId])
   @@index([paymentId])
   @@map("refunds")
+}
+
+model WishlistItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  variantId String   @map("variant_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  profile Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  variant Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, variantId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("wishlist_items")
+}
+
+model Review {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  productId   String       @map("product_id") @db.Uuid
+  orderItemId String       @unique @map("order_item_id") @db.Uuid
+  rating      Int
+  body        String
+  status      ReviewStatus @default(pending)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profile   Profile   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@index([productId, status, createdAt(sort: Desc)])
+  @@map("reviews")
+}
+
+model OutboxJob {
+  id          String          @id @default(uuid()) @db.Uuid
+  type        String
+  dedupeKey   String          @unique @map("dedupe_key")
+  payload     Json
+  attempts    Int             @default(0)
+  maxAttempts Int             @default(5) @map("max_attempts")
+  nextRunAt   DateTime        @default(now()) @map("next_run_at") @db.Timestamptz(6)
+  leaseUntil  DateTime?       @map("lease_until") @db.Timestamptz(6)
+  status      OutboxJobStatus @default(pending)
+  lastError   String?         @map("last_error")
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, nextRunAt])
+  @@map("outbox_jobs")
 }
