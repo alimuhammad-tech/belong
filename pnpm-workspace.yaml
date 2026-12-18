@@ -1,2 +1,6 @@
 minimumReleaseAgeExclude:
   - '@types/node@24.19.5'
+
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
