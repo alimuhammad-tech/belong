@@ -46,6 +46,57 @@ enum CouponRedemptionState {
   released
 }
 
+enum PaymentMethod {
+  online
+  cod
+}
+
+enum OrderStatus {
+  pending_payment
+  confirmed
+  partially_fulfilled
+  fulfilled
+  cancelled
+  exception
+}
+
+enum ShipmentStatus {
+  awaiting_stock
+  ready
+  packed
+  dispatched
+  delivered
+  cancelled
+}
+
+enum PaymentAttemptStatus {
+  created
+  pending
+  captured
+  failed
+  expired
+}
+
+enum PaymentStatus {
+  captured
+  partially_refunded
+  refunded
+}
+
+enum WebhookProcessingState {
+  received
+  processed
+  ignored
+  failed
+}
+
+enum CodRemittanceStatus {
+  pending_collection
+  collected
+  remitted
+  discrepancy
+}
+
 model Profile {
   id        String    @id @db.Uuid
   role      UserRole  @default(customer)
@@ -55,6 +106,7 @@ model Profile {
   carts     Cart[]
   quotes    CheckoutQuote[]
   coupons   CouponRedemption[]
+  orders    Order[]
 
   @@map("profiles")
 }
@@ -363,4 +415,172 @@ model CheckoutQuote {
 
   @@index([userId, expiresAt])
   @@map("checkout_quotes")
+}
+
+model Order {
+  id              String        @id @default(uuid()) @db.Uuid
+  userId          String        @map("user_id") @db.Uuid
+  orderNumber     String        @unique @map("order_number")
+  currency        String        @default("INR")
+  paymentMethod   PaymentMethod @map("payment_method")
+  subtotalPaise   BigInt        @map("subtotal_paise")
+  discountPaise   BigInt        @map("discount_paise")
+  shippingPaise   BigInt        @map("shipping_paise")
+  taxPaise        BigInt        @map("tax_paise")
+  totalPaise      BigInt        @map("total_paise")
+  addressSnapshot Json          @map("address_snapshot")
+  status          OrderStatus   @default(pending_payment)
+  idempotencyKey  String        @map("idempotency_key")
+  requestHash     String        @map("request_hash")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profile         Profile          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items           OrderItem[]
+  shipments       Shipment[]
+  paymentAttempts PaymentAttempt[]
+  payments        Payment[]
+  codRemittances  CodRemittance[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String @id @default(uuid()) @db.Uuid
+  orderId        String @map("order_id") @db.Uuid
+  variantId      String @map("variant_id") @db.Uuid
+  skuSnapshot    String @map("sku_snapshot")
+  titleSnapshot  String @map("title_snapshot")
+  unitPricePaise BigInt @map("unit_price_paise")
+  taxPaise       BigInt @default(0) @map("tax_paise")
+  discountPaise  BigInt @default(0) @map("discount_paise")
+  qty            Int
+  cancelledQty   Int    @default(0) @map("cancelled_qty")
+
+  order         Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  shipmentItems ShipmentItem[]
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model Shipment {
+  id               String         @id @default(uuid()) @db.Uuid
+  orderId          String         @map("order_id") @db.Uuid
+  mode             FulfilmentMode
+  batchId          String?        @map("batch_id") @db.Uuid
+  feePaise         BigInt         @map("fee_paise")
+  status           ShipmentStatus @default(awaiting_stock)
+  courier          String?
+  trackingNumber   String?        @map("tracking_number")
+  dispatchEstimate DateTime?      @map("dispatch_estimate") @db.Timestamptz(6)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  items          ShipmentItem[]
+  codRemittances CodRemittance[]
+
+  @@index([orderId])
+  @@map("shipments")
+}
+
+model ShipmentItem {
+  id          String @id @default(uuid()) @db.Uuid
+  shipmentId  String @map("shipment_id") @db.Uuid
+  orderItemId String @map("order_item_id") @db.Uuid
+  qty         Int
+
+  shipment  Shipment  @relation(fields: [shipmentId], references: [id], onDelete: Restrict)
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@unique([shipmentId, orderItemId])
+  @@map("shipment_items")
+}
+
+model PaymentAttempt {
+  id              String               @id @default(uuid()) @db.Uuid
+  orderId         String               @map("order_id") @db.Uuid
+  provider        String               @default("razorpay")
+  providerOrderId String               @unique @map("provider_order_id")
+  amountPaise     BigInt               @map("amount_paise")
+  currency        String               @default("INR")
+  status          PaymentAttemptStatus @default(created)
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order    Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  payments Payment[]
+
+  @@index([orderId])
+  @@map("payment_attempts")
+}
+
+model Payment {
+  id                  String        @id @default(uuid()) @db.Uuid
+  attemptId           String        @map("attempt_id") @db.Uuid
+  orderId             String        @map("order_id") @db.Uuid
+  providerPaymentId   String        @unique @map("provider_payment_id")
+  capturedAmountPaise BigInt        @map("captured_amount_paise")
+  currency            String        @default("INR")
+  status              PaymentStatus @default(captured)
+  capturedAt          DateTime      @default(now()) @map("captured_at") @db.Timestamptz(6)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  attempt PaymentAttempt @relation(fields: [attemptId], references: [id], onDelete: Restrict)
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+model WebhookEvent {
+  id              String                 @id @default(uuid()) @db.Uuid
+  provider        String
+  eventId         String                 @map("event_id")
+  eventType       String                 @map("event_type")
+  payloadHash     String                 @map("payload_hash")
+  processingState WebhookProcessingState @default(received) @map("processing_state")
+  errorMessage    String?                @map("error_message")
+  receivedAt      DateTime               @default(now()) @map("received_at") @db.Timestamptz(6)
+  processedAt     DateTime?              @map("processed_at") @db.Timestamptz(6)
+
+  @@unique([provider, eventId])
+  @@index([processingState, receivedAt])
+  @@map("webhook_events")
+}
+
+model CodRemittance {
+  id                   String              @id @default(uuid()) @db.Uuid
+  orderId              String              @map("order_id") @db.Uuid
+  shipmentId           String              @map("shipment_id") @db.Uuid
+  expectedAmountPaise  BigInt              @map("expected_amount_paise")
+  collectedAmountPaise BigInt?             @map("collected_amount_paise")
+  remittedAmountPaise  BigInt?             @map("remitted_amount_paise")
+  status               CodRemittanceStatus @default(pending_collection)
+  createdAt            DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order    Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Restrict)
+
+  @@unique([shipmentId])
+  @@index([orderId])
+  @@map("cod_remittances")
+}
+
+model StatusHistory {
+  id         String   @id @default(uuid()) @db.Uuid
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id") @db.Uuid
+  fromStatus String?  @map("from_status")
+  toStatus   String   @map("to_status")
+  actorId    String?  @map("actor_id") @db.Uuid
+  reason     String?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([entityType, entityId, createdAt])
+  @@map("status_history")
 }
