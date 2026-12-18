@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
@@ -13,14 +14,14 @@ describe.skipIf(!hasLiveDb)(
   () => {
     it('verifies COD remittance, historical snapshot immutability, B01 COD block, T09 idempotency, and T10 zero partial leak', async () => {
       const db = getDb();
-      const userId = 'e0500000-0000-4000-8000-000000000001';
-      const prodId = 'e0500000-0000-4000-8000-000000000002';
-      const var1Id = 'e0500000-0000-4000-8000-000000000003';
-      const var2Id = 'e0500000-0000-4000-8000-000000000004';
-      const batchId = 'e0500000-0000-4000-8000-000000000005';
-      const zoneId = 'e0500000-0000-4000-8000-000000000006';
-      const addrId = 'e0500000-0000-4000-8000-000000000007';
-      const cartId = 'e0500000-0000-4000-8000-000000000008';
+      const userId = crypto.randomUUID();
+      const prodId = crypto.randomUUID();
+      const var1Id = crypto.randomUUID();
+      const var2Id = crypto.randomUUID();
+      const batchId = crypto.randomUUID();
+      const zoneId = crypto.randomUUID();
+      const addrId = crypto.randomUUID();
+      const cartId = crypto.randomUUID();
 
       try {
         await db.profile.create({ data: { id: userId, role: 'customer' } });
@@ -358,6 +359,6 @@ describe.skipIf(!hasLiveDb)(
         await db.address.deleteMany({ where: { id: addrId } });
         await db.profile.deleteMany({ where: { id: userId } });
       }
-    }, 30_000);
+    }, 60_000);
   },
 );

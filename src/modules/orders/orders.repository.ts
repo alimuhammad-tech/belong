@@ -3,24 +3,13 @@ import crypto from 'node:crypto';
 import { Prisma } from '@/generated/prisma/client';
 import { AppError } from '@/lib/api-error';
 import { getDb } from '@/lib/db';
+import { isRetryablePgError } from '@/lib/db-retry';
 import { buildShipmentsAndTotals } from '@/modules/checkout/checkout.service';
 import type { QuoteShipmentDto } from '@/modules/checkout/checkout.types';
 import { resolveShippingRateForPin } from '@/modules/shipping/shipping.service';
 import type { CreateOrderInput, OrderDto, PaginatedOrdersDto } from './orders.types';
 
-function isRetryablePgError(error: unknown): boolean {
-  const err = error as {
-    code?: string;
-    message?: string;
-    meta?: { code?: string };
-    cause?: { code?: string };
-  };
-  const code = err?.meta?.code ?? err?.cause?.code ?? err?.code;
-  if (code === '40001' || code === '40P01' || code === 'P2034') {
-    return true;
-  }
-  return Boolean(err?.message && (err.message.includes('40001') || err.message.includes('40P01')));
-}
+// Retry helper imported from @/lib/db-retry
 
 const orderInclude = {
   items: true,
@@ -136,6 +125,20 @@ export interface OrdersRepository {
 export const prismaOrdersRepository: OrdersRepository = {
   async createOrderFromQuote({ userId, input, idempotencyKey, requestHash }) {
     const db = getDb();
+    const preAddress = await db.checkoutQuote.findFirst({
+      where: { id: input.quoteId, userId },
+      select: { addressId: true },
+    });
+    const addrForShipping = preAddress
+      ? await db.address.findFirst({
+          where: { id: preAddress.addressId, userId },
+          select: { postalCode: true },
+        })
+      : null;
+    const preShippingRate = addrForShipping
+      ? await resolveShippingRateForPin(addrForShipping.postalCode, undefined, new Date())
+      : null;
+
     let attempt = 0;
 
     while (true) {
@@ -175,11 +178,9 @@ export const prismaOrdersRepository: OrdersRepository = {
               throw new AppError(409, 'CONFLICT', 'Selected shipping address no longer exists.');
             }
 
-            const shippingRate = await resolveShippingRateForPin(
-              address.postalCode,
-              undefined,
-              now,
-            );
+            const shippingRate =
+              preShippingRate ??
+              (await resolveShippingRateForPin(address.postalCode, undefined, now));
 
             const cart = await tx.cart.findFirst({
               where: { id: quote.cartId, userId },

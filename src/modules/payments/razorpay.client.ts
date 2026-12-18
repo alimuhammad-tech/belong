@@ -14,6 +14,11 @@ export interface RazorpayPaymentDetails {
   status: string;
 }
 
+export interface RazorpayRefundResult {
+  providerRefundId: string;
+  status: string;
+}
+
 export interface RazorpayClient {
   createOrder(params: {
     amountPaise: number;
@@ -21,6 +26,11 @@ export interface RazorpayClient {
     receipt: string;
   }): Promise<RazorpayOrderResult>;
   fetchPayment(paymentId: string): Promise<RazorpayPaymentDetails>;
+  createRefund(params: {
+    providerPaymentId: string;
+    amountPaise: number;
+    receipt: string;
+  }): Promise<RazorpayRefundResult>;
 }
 
 function getAuthHeader(): string {
@@ -40,6 +50,7 @@ export const razorpayRestClient: RazorpayClient = {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ amount: amountPaise, currency, receipt }),
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!response.ok) {
@@ -62,6 +73,7 @@ export const razorpayRestClient: RazorpayClient = {
         headers: {
           Authorization: getAuthHeader(),
         },
+        signal: AbortSignal.timeout(10_000),
       },
     );
 
@@ -94,5 +106,31 @@ export const razorpayRestClient: RazorpayClient = {
       currency: data.currency,
       status: data.status,
     };
+  },
+
+  async createRefund({ providerPaymentId, amountPaise, receipt }) {
+    const response = await fetch(
+      `https://api.razorpay.com/v1/payments/${encodeURIComponent(providerPaymentId)}/refund`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: getAuthHeader(),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ amount: amountPaise, receipt }),
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+
+    if (!response.ok) {
+      throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Unable to process refund with provider.');
+    }
+
+    const data = (await response.json()) as { id?: string; status?: string };
+    if (!data.id) {
+      throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Invalid refund response from provider.');
+    }
+
+    return { providerRefundId: data.id, status: data.status ?? 'processed' };
   },
 };
