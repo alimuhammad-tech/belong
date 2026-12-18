@@ -30,12 +30,31 @@ enum ReservationState {
   expired
 }
 
+enum FulfilmentMode {
+  ready
+  preorder
+}
+
+enum CouponDiscountType {
+  percentage_bps
+  fixed_paise
+}
+
+enum CouponRedemptionState {
+  reserved
+  confirmed
+  released
+}
+
 model Profile {
   id        String    @id @db.Uuid
   role      UserRole  @default(customer)
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   addresses Address[]
+  carts     Cart[]
+  quotes    CheckoutQuote[]
+  coupons   CouponRedemption[]
 
   @@map("profiles")
 }
@@ -111,6 +130,7 @@ model Variant {
   stockMovements  StockMovement[]
   preorderBatches PreorderBatch[]
   reservations    Reservation[]
+  cartItems       CartItem[]
 
   @@index([productId])
   @@map("variants")
@@ -199,6 +219,7 @@ model PreorderBatch {
 
   variant      Variant       @relation(fields: [variantId], references: [id], onDelete: Restrict)
   reservations Reservation[]
+  cartItems    CartItem[]
 
   @@index([variantId, isActive, dispatchDate])
   @@map("preorder_batches")
@@ -223,4 +244,123 @@ model Reservation {
   @@index([state, expiresAt])
   @@index([variantId])
   @@map("reservations")
+}
+
+model Cart {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @unique @map("user_id") @db.Uuid
+  guestToken String?  @unique @map("guest_token")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profile Profile?        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items   CartItem[]
+  quotes  CheckoutQuote[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id            String         @id @default(uuid()) @db.Uuid
+  cartId        String         @map("cart_id") @db.Uuid
+  variantId     String         @map("variant_id") @db.Uuid
+  fulfilmentMode FulfilmentMode @map("fulfilment_mode")
+  batchId       String?        @map("batch_id") @db.Uuid
+  qty           Int
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  cart    Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant Variant        @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  batch   PreorderBatch? @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([cartId])
+  @@map("cart_items")
+}
+
+model ShippingZone {
+  id            String   @id @default(uuid()) @db.Uuid
+  code          String   @unique
+  name          String
+  pinPrefixes   String[] @map("pin_prefixes")
+  isServiceable Boolean  @default(true) @map("is_serviceable")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  rates ShippingRate[]
+
+  @@map("shipping_zones")
+}
+
+model ShippingRate {
+  id             String    @id @default(uuid()) @db.Uuid
+  zoneId         String    @map("zone_id") @db.Uuid
+  feePaise       BigInt    @map("fee_paise")
+  effectiveFrom  DateTime  @map("effective_from") @db.Timestamptz(6)
+  effectiveUntil DateTime? @map("effective_until") @db.Timestamptz(6)
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  zone ShippingZone @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+
+  @@index([zoneId, isActive, effectiveFrom])
+  @@map("shipping_rates")
+}
+
+model Coupon {
+  id               String             @id @default(uuid()) @db.Uuid
+  code             String             @unique
+  discountType     CouponDiscountType @map("discount_type")
+  discountValue    BigInt             @map("discount_value")
+  minSubtotalPaise BigInt             @default(0) @map("min_subtotal_paise")
+  maxDiscountPaise BigInt?            @map("max_discount_paise")
+  maxRedemptions   Int?               @map("max_redemptions")
+  validFrom        DateTime           @map("valid_from") @db.Timestamptz(6)
+  validUntil       DateTime?          @map("valid_until") @db.Timestamptz(6)
+  isActive         Boolean            @default(true) @map("is_active")
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  redemptions CouponRedemption[]
+
+  @@map("coupons")
+}
+
+model CouponRedemption {
+  id        String                @id @default(uuid()) @db.Uuid
+  couponId  String                @map("coupon_id") @db.Uuid
+  userId    String                @map("user_id") @db.Uuid
+  orderId   String?               @map("order_id") @db.Uuid
+  state     CouponRedemptionState @default(reserved)
+  createdAt DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  coupon  Coupon  @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  profile Profile @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([couponId, state])
+  @@index([userId])
+  @@map("coupon_redemptions")
+}
+
+model CheckoutQuote {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  cartId            String   @map("cart_id") @db.Uuid
+  addressId         String   @map("address_id") @db.Uuid
+  couponCode        String?  @map("coupon_code")
+  shipmentsSnapshot Json     @map("shipments_snapshot")
+  subtotalPaise     BigInt   @map("subtotal_paise")
+  discountPaise     BigInt   @map("discount_paise")
+  shippingPaise     BigInt   @map("shipping_paise")
+  taxPaise          BigInt   @map("tax_paise")
+  totalPaise        BigInt   @map("total_paise")
+  expiresAt         DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  profile Profile @relation(fields: [userId], references: [id], onDelete: Restrict)
+  cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Restrict)
+
+  @@index([userId, expiresAt])
+  @@map("checkout_quotes")
 }
