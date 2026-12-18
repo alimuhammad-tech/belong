@@ -97,6 +97,13 @@ enum CodRemittanceStatus {
   discrepancy
 }
 
+enum RefundStatus {
+  requested
+  submitted
+  succeeded
+  failed
+}
+
 model Profile {
   id        String    @id @db.Uuid
   role      UserRole  @default(customer)
@@ -441,6 +448,7 @@ model Order {
   paymentAttempts PaymentAttempt[]
   payments        Payment[]
   codRemittances  CodRemittance[]
+  refunds         Refund[]
 
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
@@ -531,6 +539,7 @@ model Payment {
 
   attempt PaymentAttempt @relation(fields: [attemptId], references: [id], onDelete: Restrict)
   order   Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  refunds Refund[]
 
   @@index([orderId])
   @@map("payments")
@@ -583,4 +592,24 @@ model StatusHistory {
 
   @@index([entityType, entityId, createdAt])
   @@map("status_history")
+}
+
+model Refund {
+  id               String       @id @default(uuid()) @db.Uuid
+  orderId          String       @map("order_id") @db.Uuid
+  paymentId        String       @map("payment_id") @db.Uuid
+  amountPaise      BigInt       @map("amount_paise")
+  providerRefundId String?      @unique @map("provider_refund_id")
+  idempotencyKey   String       @unique @map("idempotency_key")
+  reason           String
+  status           RefundStatus @default(requested)
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([paymentId])
+  @@map("refunds")
 }

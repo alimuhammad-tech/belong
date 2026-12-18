@@ -75,6 +75,9 @@ function createMemoryPaymentsDeps(
         status: options.providerStatus ?? 'captured',
       };
     },
+    async createRefund() {
+      return { providerRefundId: 'rfnd_test', status: 'processed' };
+    },
   };
 
   const repository: PaymentsRepository = {
