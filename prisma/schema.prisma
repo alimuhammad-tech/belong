@@ -23,6 +23,13 @@ enum MediaType {
   video
 }
 
+enum ReservationState {
+  active
+  allocated
+  released
+  expired
+}
+
 model Profile {
   id        String    @id @db.Uuid
   role      UserRole  @default(customer)
@@ -100,6 +107,11 @@ model Variant {
 
   product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
 
+  inventory       Inventory?
+  stockMovements  StockMovement[]
+  preorderBatches PreorderBatch[]
+  reservations    Reservation[]
+
   @@index([productId])
   @@map("variants")
 }
@@ -144,4 +156,71 @@ model Media {
 
   @@index([productId, sortOrder])
   @@map("media")
+}
+
+model Inventory {
+  variantId String   @id @map("variant_id") @db.Uuid
+  onHand    Int      @default(0) @map("on_hand")
+  reserved  Int      @default(0)
+  allocated Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  variant Variant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@map("inventory")
+}
+
+model StockMovement {
+  id             String   @id @default(uuid()) @db.Uuid
+  variantId      String   @map("variant_id") @db.Uuid
+  delta          Int
+  reason         String
+  actorId        String?  @map("actor_id") @db.Uuid
+  reference      String?
+  idempotencyKey String   @unique @map("idempotency_key")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  variant Variant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([variantId, createdAt(sort: Desc)])
+  @@map("stock_movements")
+}
+
+model PreorderBatch {
+  id           String   @id @default(uuid()) @db.Uuid
+  variantId    String   @map("variant_id") @db.Uuid
+  capacity     Int
+  reserved     Int      @default(0)
+  allocated    Int      @default(0)
+  dispatchDate DateTime @map("dispatch_date") @db.Timestamptz(6)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  variant      Variant       @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  reservations Reservation[]
+
+  @@index([variantId, isActive, dispatchDate])
+  @@map("preorder_batches")
+}
+
+model Reservation {
+  id             String           @id @default(uuid()) @db.Uuid
+  referenceId    String           @map("reference_id") @db.Uuid
+  variantId      String           @map("variant_id") @db.Uuid
+  batchId        String?          @map("batch_id") @db.Uuid
+  qty            Int
+  expiresAt      DateTime         @map("expires_at") @db.Timestamptz(6)
+  state          ReservationState @default(active)
+  idempotencyKey String           @unique @map("idempotency_key")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  variant Variant        @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  batch   PreorderBatch? @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([referenceId])
+  @@index([state, expiresAt])
+  @@index([variantId])
+  @@map("reservations")
 }
