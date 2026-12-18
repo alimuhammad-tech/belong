@@ -73,10 +73,17 @@ function toReservationDto(row: {
 }
 
 function isRetryablePgError(error: unknown): boolean {
-  const code =
-    (error as { code?: string; cause?: { code?: string } })?.cause?.code ??
-    (error as { code?: string })?.code;
-  return code === '40001' || code === '40P01' || code === 'P2034';
+  const err = error as {
+    code?: string;
+    message?: string;
+    meta?: { code?: string };
+    cause?: { code?: string };
+  };
+  const code = err?.meta?.code ?? err?.cause?.code ?? err?.code;
+  if (code === '40001' || code === '40P01' || code === 'P2034') {
+    return true;
+  }
+  return Boolean(err?.message && (err.message.includes('40001') || err.message.includes('40P01')));
 }
 
 async function runSerializableTx<T>(
