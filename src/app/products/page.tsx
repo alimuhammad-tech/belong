@@ -1,4 +1,6 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { StorefrontFooter } from '@/components/StorefrontFooter';
 import { StorefrontHeader } from '@/components/StorefrontHeader';
 import {
   formatInrFromPaise,
@@ -10,6 +12,17 @@ import {
 } from '@/modules/catalogue';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'Catalogue',
+  description: 'Browse BELONG Entry and Core bag collections.',
+  alternates: { canonical: '/products' },
+  openGraph: {
+    title: 'Catalogue',
+    description: 'Browse BELONG Entry and Core bag collections.',
+    url: '/products',
+  },
+};
 
 interface ProductsPageProps {
   searchParams: Promise<{
@@ -68,7 +81,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     <div className="min-h-screen bg-[#0b0b0b] text-[#f5f0e6]">
       <StorefrontHeader collections={collections} />
 
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <main id="main-content" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="flex flex-col gap-4 border-b border-[#f5f0e6]/15 pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs uppercase tracking-[0.2em] text-[#f5f0e6]/60">Storefront</p>
@@ -85,7 +98,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
               defaultValue={params.q ?? ''}
               placeholder="Search bags..."
               aria-label="Search products"
-              className="border border-[#f5f0e6]/25 bg-[#121110] px-3 py-2 text-sm text-[#f5f0e6] placeholder:text-[#f5f0e6]/40 focus:border-[#f5f0e6] focus:outline-none"
+              className="border border-[#f5f0e6]/25 bg-[#121110] px-3 py-2 text-sm text-[#f5f0e6] placeholder:text-[#f5f0e6]/60 focus:border-[#f5f0e6]"
             />
             <button
               type="submit"
@@ -160,6 +173,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
           </div>
         ) : null}
       </main>
+      <StorefrontFooter />
     </div>
   );
 }
