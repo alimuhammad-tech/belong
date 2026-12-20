@@ -38,14 +38,38 @@ const SEED_PRODUCTS = [
       Weight: '680g',
     },
     variants: [
-      { sku: 'BLG-EVD-BLK', title: 'Obsidian Black', pricePaise: 199900, mrpPaise: 249900, onHand: 25 },
-      { sku: 'BLG-EVD-OLI', title: 'Olive Slate', pricePaise: 199900, mrpPaise: 249900, onHand: 18 },
+      {
+        sku: 'BLG-EVD-BLK',
+        title: 'Obsidian Black',
+        pricePaise: 199900,
+        mrpPaise: 249900,
+        onHand: 25,
+      },
+      {
+        sku: 'BLG-EVD-OLI',
+        title: 'Olive Slate',
+        pricePaise: 199900,
+        mrpPaise: 249900,
+        onHand: 18,
+      },
       { sku: 'BLG-EVD-TAN', title: 'Warm Tan', pricePaise: 199900, mrpPaise: 249900, onHand: 12 },
     ],
     media: [
-      { objectKey: 'dev/everyday-front', altText: 'The Everyday Backpack — Front Studio View', sortOrder: 0 },
-      { objectKey: 'dev/everyday-back', altText: 'The Everyday Backpack — Back & Straps', sortOrder: 1 },
-      { objectKey: 'dev/everyday-inside', altText: 'The Everyday Backpack — Organized Interior', sortOrder: 2 },
+      {
+        objectKey: 'dev/everyday-front',
+        altText: 'The Everyday Backpack — Front Studio View',
+        sortOrder: 0,
+      },
+      {
+        objectKey: 'dev/everyday-back',
+        altText: 'The Everyday Backpack — Back & Straps',
+        sortOrder: 1,
+      },
+      {
+        objectKey: 'dev/everyday-inside',
+        altText: 'The Everyday Backpack — Organized Interior',
+        sortOrder: 2,
+      },
     ],
   },
   {
@@ -61,12 +85,32 @@ const SEED_PRODUCTS = [
       Weight: '820g',
     },
     variants: [
-      { sku: 'BLG-NMD-MOS', title: 'Moss & Saddle', pricePaise: 289900, mrpPaise: 349900, onHand: 20 },
-      { sku: 'BLG-NMD-BLK', title: 'Matte Black', pricePaise: 289900, mrpPaise: 349900, onHand: 15 },
+      {
+        sku: 'BLG-NMD-MOS',
+        title: 'Moss & Saddle',
+        pricePaise: 289900,
+        mrpPaise: 349900,
+        onHand: 20,
+      },
+      {
+        sku: 'BLG-NMD-BLK',
+        title: 'Matte Black',
+        pricePaise: 289900,
+        mrpPaise: 349900,
+        onHand: 15,
+      },
     ],
     media: [
-      { objectKey: 'dev/nomad-front', altText: 'The Nomad Backpack — Front Studio View', sortOrder: 0 },
-      { objectKey: 'dev/nomad-detail', altText: 'The Nomad Backpack — Hardware & Pocket Detail', sortOrder: 1 },
+      {
+        objectKey: 'dev/nomad-front',
+        altText: 'The Nomad Backpack — Front Studio View',
+        sortOrder: 0,
+      },
+      {
+        objectKey: 'dev/nomad-detail',
+        altText: 'The Nomad Backpack — Hardware & Pocket Detail',
+        sortOrder: 1,
+      },
     ],
   },
   {
@@ -86,8 +130,16 @@ const SEED_PRODUCTS = [
       { sku: 'BLG-TRL-ESP', title: 'Espresso', pricePaise: 329900, mrpPaise: 399900, onHand: 10 },
     ],
     media: [
-      { objectKey: 'dev/trail-lifestyle', altText: 'The Trail Backpack — Full-Width Lifestyle View', sortOrder: 0 },
-      { objectKey: 'dev/trail-front', altText: 'The Trail Backpack — Studio Front View', sortOrder: 1 },
+      {
+        objectKey: 'dev/trail-lifestyle',
+        altText: 'The Trail Backpack — Full-Width Lifestyle View',
+        sortOrder: 0,
+      },
+      {
+        objectKey: 'dev/trail-front',
+        altText: 'The Trail Backpack — Studio Front View',
+        sortOrder: 1,
+      },
     ],
   },
 ];
@@ -178,7 +230,9 @@ async function main() {
     }
 
     await client.query('COMMIT');
-    console.info(`Seeded ${SEED_COLLECTIONS.length} collections and ${SEED_PRODUCTS.length} published products.`);
+    console.info(
+      `Seeded ${SEED_COLLECTIONS.length} collections and ${SEED_PRODUCTS.length} published products.`,
+    );
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
