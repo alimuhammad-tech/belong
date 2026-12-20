@@ -31,3 +31,22 @@
    - Run staging DAST scan and manual access-control checks (`T02` cross-user/admin/MFA denial).
    - Run `k6 run -e BASE_URL=https://staging.<domain> tests/load/staging-load.js`.
    - Deploy revision N+1, verify `/api/v1/health/ready`, then rehearse instant traffic rollback to revision N (expand-and-contract migrations only; never reverse financial migrations).
+
+## 3. GitHub Actions Staging Workflow (`.github/workflows/deploy-staging.yml`)
+
+Create a GitHub Environment named `staging` (Settings → Environments → `staging`) and configure:
+
+- **Variables (`vars.*`):**
+  - `GCP_PROJECT_ID` — Staging Google Cloud project ID
+  - `GCP_REGION` — e.g., `asia-south1`
+  - `GCP_ARTIFACT_REPO` — Artifact Registry Docker repository name
+  - `CLOUD_RUN_SERVICE` — Staging Cloud Run service name
+  - `GCP_WIF_PROVIDER` — Workload Identity Provider resource name (`projects/.../providers/...`)
+  - `GCP_DEPLOY_SERVICE_ACCOUNT` — Deployer service account email (least privilege: Artifact Registry writer + Cloud Run developer)
+  - `NEXT_PUBLIC_SUPABASE_URL` — Staging Supabase project URL
+- **Secrets (`secrets.*`):**
+  - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Staging Supabase anon key (passed at build time for browser auth)
+- **Runtime secrets (Secret Manager attached to Cloud Run service, never in GitHub build args):**
+  - `DATABASE_URL` (`belong_runtime`), `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_ID` (test mode), `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `OUTBOX_RUNNER_SECRET`.
+- Trigger manually via **Actions → Deploy Staging (Cloud Run) → Run workflow** and type `staging` to confirm.
+- Notice: the workflow deploys with `--no-allow-unauthenticated` by default until Cloudflare origin auth/Access is configured. Switch to public ingress only behind Cloudflare strict TLS/WAF/Access rules.

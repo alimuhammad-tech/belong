@@ -1,0 +1,76 @@
+name: Deploy Staging (Cloud Run)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_staging:
+        description: 'Type "staging" to confirm deployment to the isolated staging environment'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, push digest & deploy to Cloud Run staging
+    runs-on: ubuntu-latest
+    environment: staging
+    if: ${{ inputs.confirm_staging == 'staging' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud via Workload Identity
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker auth for Artifact Registry
+        run: gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+
+      - name: Build and push container image
+        id: image
+        env:
+          IMAGE_REPO: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GCP_ARTIFACT_REPO }}/belong-web
+          TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          docker build \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL="${{ vars.NEXT_PUBLIC_SUPABASE_URL }}" \
+            --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" \
+            -t "${IMAGE_REPO}:${TAG}" \
+            .
+          docker push "${IMAGE_REPO}:${TAG}"
+          DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE_REPO}:${TAG}")"
+          echo "digest_ref=${DIGEST}" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy immutable digest to Cloud Run staging
+        id: deploy
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ vars.CLOUD_RUN_SERVICE }}
+          region: ${{ vars.GCP_REGION }}
+          image: ${{ steps.image.outputs.digest_ref }}
+          flags: '--no-allow-unauthenticated'
+
+      - name: Smoke test staging health endpoints
+        env:
+          SERVICE_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          TOKEN="$(gcloud auth print-identity-token)"
+          curl -sf -H "Authorization: Bearer ${TOKEN}" "${SERVICE_URL}/api/v1/health/live"
+          curl -sf -H "Authorization: Bearer ${TOKEN}" "${SERVICE_URL}/api/v1/health/ready"
+          echo "Staging smoke test passed: ${SERVICE_URL}"
