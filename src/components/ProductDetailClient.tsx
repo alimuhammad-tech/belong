@@ -1,10 +1,12 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useCart } from '@/components/CartContext';
 import { formatInrFromPaise } from '@/lib/format';
+import { resolveMediaUrl } from '@/lib/media-url';
 import type { ProductDto } from '@/modules/catalogue/catalogue.types';
 import type { ReviewDto } from '@/modules/marketing/marketing.types';
 
@@ -87,30 +89,61 @@ export function ProductDetailClient({ product, reviews }: ProductDetailClientPro
         <div className="flex min-w-0 flex-col-reverse gap-4 sm:flex-row sm:items-start lg:col-span-7">
           {mediaList.length > 1 ? (
             <div className="flex shrink-0 gap-3 overflow-x-auto sm:w-20 sm:flex-col">
-              {mediaList.map((item, idx) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveMediaIndex(idx)}
-                  aria-label={`View media ${idx + 1}`}
-                  className={`flex aspect-[4/5] w-16 shrink-0 items-center justify-center border p-2 text-[10px] uppercase tracking-wider sm:w-full ${
-                    idx === activeMediaIndex
-                      ? 'border-[#111111] bg-[#e6ddd0]'
-                      : 'border-[#111111]/15 bg-[#ebe3d5]/60 text-[#57524b]'
-                  }`}
-                >
-                  {item.mediaType === 'video' ? 'Video' : `0${idx + 1}`}
-                </button>
-              ))}
+              {mediaList.map((item, idx) => {
+                const thumbUrl = resolveMediaUrl(item.objectKey);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveMediaIndex(idx)}
+                    aria-label={`View media ${idx + 1}`}
+                    className={`relative flex aspect-[4/5] w-16 shrink-0 items-center justify-center overflow-hidden border text-[10px] uppercase tracking-wider sm:w-full ${
+                      idx === activeMediaIndex
+                        ? 'border-[#111111] bg-[#e6ddd0]'
+                        : 'border-[#111111]/15 bg-[#ebe3d5]/60 text-[#57524b]'
+                    }`}
+                  >
+                    {thumbUrl && item.mediaType !== 'video' ? (
+                      <Image
+                        src={thumbUrl}
+                        alt={item.altText ?? `${product.title} view ${idx + 1}`}
+                        fill
+                        sizes="80px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <span>{item.mediaType === 'video' ? 'Video' : `0${idx + 1}`}</span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           ) : null}
 
-          <div className="flex aspect-[4/5] min-w-0 w-full flex-1 flex-col items-center justify-center overflow-hidden border border-[#111111]/15 bg-[#e6ddd0] p-8 text-center">
-            <p className="text-xs uppercase tracking-[0.2em] text-[#57524b]">
-              {activeMedia.mediaType === 'video' ? 'Product Video' : 'Studio Photography'}
-            </p>
-            <p className="mt-2 text-sm text-[#111111]/80">{activeMedia.altText}</p>
-          </div>
+          {(() => {
+            const activeUrl = resolveMediaUrl(activeMedia.objectKey);
+            return (
+              <div className="relative flex aspect-[4/5] min-w-0 w-full flex-1 flex-col items-center justify-center overflow-hidden border border-[#111111]/15 bg-[#e6ddd0] text-center">
+                {activeUrl && activeMedia.mediaType !== 'video' ? (
+                  <Image
+                    src={activeUrl}
+                    alt={activeMedia.altText ?? `${product.title} — Studio View`}
+                    fill
+                    priority
+                    sizes="(min-width: 1024px) 58vw, 100vw"
+                    className="object-cover"
+                  />
+                ) : (
+                  <div className="p-8">
+                    <p className="text-xs uppercase tracking-[0.2em] text-[#57524b]">
+                      {activeMedia.mediaType === 'video' ? 'Product Video' : 'Studio Photography'}
+                    </p>
+                    <p className="mt-2 text-sm text-[#111111]/80">{activeMedia.altText}</p>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         {/* Right: Purchase Panel */}

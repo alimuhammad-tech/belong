@@ -98,8 +98,8 @@ async function main() {
           },
           media: {
             create: {
-              objectKey: `placeholders/${item.slug}.jpg`,
-              altText: `${item.title} placeholder image`,
+              objectKey: `/images/bags/${item.slug}.jpg`,
+              altText: `${item.title} studio image`,
               mediaType: 'image',
               sortOrder: 0,
             },

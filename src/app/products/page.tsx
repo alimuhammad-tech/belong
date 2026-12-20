@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { StorefrontFooter } from '@/components/StorefrontFooter';
 import { StorefrontHeader } from '@/components/StorefrontHeader';
+import { resolveMediaUrl } from '@/lib/media-url';
 import {
   formatInrFromPaise,
   listProductsQuerySchema,
@@ -145,16 +147,28 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {page.items.map((product) => {
               const primaryVariant = product.variants[0];
+              const mediaUrl = resolveMediaUrl(product.media[0]?.objectKey);
+              const mediaAlt = product.media[0]?.altText ?? product.title;
               return (
                 <Link
                   key={product.id}
                   href={`/products/${product.slug}`}
                   className="group border border-[#111111]/15 bg-[#ebe3d5]/60 transition hover:border-[#111111]/55"
                 >
-                  <div className="flex aspect-[4/5] items-center justify-center overflow-hidden border-b border-[#111111]/10 bg-[#e6ddd0] p-6 text-center text-xs uppercase tracking-[0.18em] text-[#57524b]">
-                    <span className="transition-transform duration-500 group-hover:scale-[1.03]">
-                      {product.media[0]?.altText ?? 'Product Image Placeholder'}
-                    </span>
+                  <div className="relative flex aspect-[4/5] items-center justify-center overflow-hidden border-b border-[#111111]/10 bg-[#e6ddd0]">
+                    {mediaUrl ? (
+                      <Image
+                        src={mediaUrl}
+                        alt={mediaAlt}
+                        fill
+                        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <span className="p-6 text-center text-xs uppercase tracking-[0.18em] text-[#57524b] transition-transform duration-500 group-hover:scale-[1.03]">
+                        {mediaAlt}
+                      </span>
+                    )}
                   </div>
                   <div className="p-5">
                     <p className="text-[11px] uppercase tracking-[0.18em] text-[#57524b]">

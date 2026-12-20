@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 
 export function StorefrontFooter() {
@@ -6,7 +7,15 @@ export function StorefrontFooter() {
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="flex flex-col justify-between gap-8 border-b border-[#f5f0e6]/12 pb-10 md:flex-row md:items-end">
           <div>
-            <p className="text-base font-medium tracking-[0.24em]">BELONG</p>
+            <Link href="/" aria-label="BELONG Home" className="inline-block">
+              <Image
+                src="/images/logo/belong-logo.png"
+                alt="BELONG"
+                width={1495}
+                height={241}
+                className="h-5 w-auto"
+              />
+            </Link>
             <p className="mt-3 max-w-sm text-xs leading-relaxed text-[#f5f0e6]/70">
               Thoughtfully crafted everyday carry — Entry essentials and Core silhouettes designed
               for modern movement across India.

@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -96,37 +97,17 @@ export function StorefrontHeader({
 
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 text-base font-medium tracking-[0.24em] text-[#f5f0e6] no-underline"
+            aria-label="BELONG Home"
+            className="inline-flex items-center no-underline"
           >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 64 64"
-              fill="none"
-              aria-hidden="true"
-              className="shrink-0"
-            >
-              <rect
-                x="4"
-                y="4"
-                width="56"
-                height="56"
-                rx="10"
-                stroke="currentColor"
-                strokeWidth="3.5"
-              />
-              <text
-                x="32"
-                y="43"
-                textAnchor="middle"
-                fontSize="30"
-                fontWeight="600"
-                fill="currentColor"
-              >
-                B
-              </text>
-            </svg>
-            <span>BELONG</span>
+            <Image
+              src="/images/logo/belong-logo.png"
+              alt="BELONG"
+              width={1495}
+              height={241}
+              priority
+              className="h-5 w-auto sm:h-6"
+            />
           </Link>
         </div>
 
