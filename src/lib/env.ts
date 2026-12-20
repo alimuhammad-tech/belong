@@ -9,6 +9,7 @@ export const publicEnvSchema = z.object({
   ADMIN_URL: z.url().default('http://admin.localhost:3000'),
   NEXT_PUBLIC_SUPABASE_URL: z.url().optional(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: optionalNonEmptyString,
+  NEXT_PUBLIC_RAZORPAY_KEY_ID: optionalNonEmptyString,
 });
 
 export const serverOnlyEnvSchema = z.object({
