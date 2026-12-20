@@ -7,6 +7,7 @@ import { useCart } from '@/components/CartContext';
 import { StorefrontFooter } from '@/components/StorefrontFooter';
 import { StorefrontHeader } from '@/components/StorefrontHeader';
 import { formatInrFromPaise } from '@/lib/format';
+import { loadRazorpayCheckoutScript } from '@/lib/razorpay-browser';
 import type { CheckoutQuoteDto } from '@/modules/checkout/checkout.types';
 
 interface AddressDto {
@@ -175,15 +176,68 @@ export default function CheckoutPage() {
         }),
       });
       const data = await safeJson<{
-        order?: { id: string; paymentInitiation?: unknown };
+        order?: {
+          id: string;
+          orderNumber?: string;
+          paymentInitiation?: {
+            provider: 'razorpay';
+            providerOrderId: string;
+            amountPaise: number;
+            currency: string;
+          };
+        };
         error?: { message?: string };
       }>(res);
       if (!res.ok || !data?.order) {
         setError(data?.error?.message ?? 'Unable to place order.');
         return;
       }
+
+      const createdOrder = data.order;
       await refreshCart();
-      router.push(`/orders/${data.order.id}`);
+
+      const razorpayKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+      if (effectivePaymentMethod === 'online' && createdOrder.paymentInitiation && razorpayKeyId) {
+        const loaded = await loadRazorpayCheckoutScript();
+        if (loaded && window.Razorpay) {
+          const rzp = new window.Razorpay({
+            key: razorpayKeyId,
+            amount: createdOrder.paymentInitiation.amountPaise,
+            currency: createdOrder.paymentInitiation.currency,
+            name: 'BELONG',
+            description: `Order ${createdOrder.orderNumber ?? createdOrder.id}`,
+            order_id: createdOrder.paymentInitiation.providerOrderId,
+            theme: { color: '#0b0b0b' },
+            handler: (paymentResponse) => {
+              void (async () => {
+                try {
+                  await fetch('/api/v1/payments/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      orderId: createdOrder.id,
+                      razorpayOrderId: paymentResponse.razorpay_order_id,
+                      razorpayPaymentId: paymentResponse.razorpay_payment_id,
+                      razorpaySignature: paymentResponse.razorpay_signature,
+                    }),
+                  });
+                } finally {
+                  router.push(`/orders/${createdOrder.id}`);
+                }
+              })();
+            },
+            modal: {
+              ondismiss: () => {
+                router.push(`/orders/${createdOrder.id}`);
+              },
+            },
+          });
+          rzp.open();
+          return;
+        }
+      }
+
+      router.push(`/orders/${createdOrder.id}`);
     } catch {
       setError('Network error while placing order.');
     } finally {

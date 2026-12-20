@@ -14,12 +14,16 @@ function getSupabaseOrigin(): string | null {
 
 const isProduction = process.env.NODE_ENV === 'production';
 const supabaseOrigin = getSupabaseOrigin();
-const connectSrc = supabaseOrigin ? `connect-src 'self' ${supabaseOrigin}` : "connect-src 'self'";
+const connectSrcParts = ["'self'", 'https://api.razorpay.com', 'https://lumberjack.razorpay.com'];
+if (supabaseOrigin) {
+  connectSrcParts.push(supabaseOrigin);
+}
+const connectSrc = `connect-src ${connectSrcParts.join(' ')}`;
 // Note: 'unsafe-inline' is a temporary Next.js compatibility tradeoff; migrate to nonce-based CSP
-// and add Razorpay Checkout origins (https://checkout.razorpay.com) before live payment testing.
+// before high-scale production traffic.
 const scriptSrc = isProduction
-  ? "script-src 'self' 'unsafe-inline'"
-  : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
+  ? "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com"
+  : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com";
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -40,6 +44,7 @@ const securityHeaders = [
       "default-src 'self'",
       connectSrc,
       scriptSrc,
+      "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "font-src 'self'",
