@@ -25,6 +25,11 @@ export const serverOnlyEnvSchema = z.object({
   SMTP_PASS: optionalNonEmptyString,
   EMAIL_FROM: z.email().optional(),
   OUTBOX_RUNNER_SECRET: optionalNonEmptyString,
+  R2_ACCOUNT_ID: optionalNonEmptyString,
+  R2_ACCESS_KEY_ID: optionalNonEmptyString,
+  R2_SECRET_ACCESS_KEY: optionalNonEmptyString,
+  R2_BUCKET_NAME: optionalNonEmptyString,
+  R2_PUBLIC_BASE_URL: z.url().optional(),
 });
 
 export const serverEnvSchema = publicEnvSchema.extend(serverOnlyEnvSchema.shape);
