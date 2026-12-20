@@ -1,6 +1,8 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { StorefrontFooter } from '@/components/StorefrontFooter';
 import { StorefrontHeader } from '@/components/StorefrontHeader';
+import { resolveMediaUrl } from '@/lib/media-url';
 import {
   formatInrFromPaise,
   listPublicCollections,
@@ -84,13 +86,15 @@ export default async function HomePage() {
             </div>
 
             <div className="lg:col-span-6">
-              <div className="flex aspect-[4/5] w-full flex-col items-center justify-center border border-[#111111]/15 bg-[#e6ddd0] p-8 text-center">
-                <p className="text-[11px] uppercase tracking-[0.22em] text-[#57524b]">
-                  Hero Photography Placeholder
-                </p>
-                <p className="mt-2 max-w-xs text-xs text-[#57524b]/90">
-                  Reserved for approved studio &amp; lifestyle hero imagery (WebP / AVIF).
-                </p>
+              <div className="relative aspect-[6/5] w-full overflow-hidden border border-[#111111]/15 bg-[#e6ddd0]">
+                <Image
+                  src="/images/editorial/hero-trio-clean.png"
+                  alt="BELONG Entry and Core collections — three signature backpacks"
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 50vw, 100vw"
+                  className="object-cover"
+                />
               </div>
             </div>
           </div>
@@ -118,31 +122,43 @@ export default async function HomePage() {
             </div>
 
             <div className="mt-8 grid gap-6 md:grid-cols-2">
-              {displayCollections.map((collection) => (
-                <Link
-                  key={collection.slug}
-                  href={`/products?collection=${collection.slug}`}
-                  className="group block border border-[#f5f0e6]/15 bg-[#141414] transition hover:border-[#f5f0e6]/50"
-                >
-                  <div className="flex aspect-[16/10] items-center justify-center border-b border-[#f5f0e6]/12 bg-[#181715] p-6 text-center text-xs uppercase tracking-[0.2em] text-[#b5afa4]">
-                    {collection.title} Collection Imagery Placeholder
-                  </div>
-                  <div className="p-6 sm:p-8">
-                    <p className="text-[11px] uppercase tracking-[0.22em] text-[#b5afa4]">
-                      Collection
-                    </p>
-                    <h3 className="mt-1.5 text-xl font-medium uppercase tracking-[0.06em]">
-                      {collection.title}
-                    </h3>
-                    <p className="mt-2 text-sm text-[#f5f0e6]/75">
-                      {collection.description ?? 'Curated everyday carry.'}
-                    </p>
-                    <span className="mt-5 inline-block text-xs uppercase tracking-[0.18em] text-[#f5f0e6] group-hover:underline group-hover:underline-offset-4">
-                      Explore {collection.title} ↗
-                    </span>
-                  </div>
-                </Link>
-              ))}
+              {displayCollections.map((collection) => {
+                const collectionImage =
+                  collection.slug === 'core'
+                    ? '/images/editorial/collection-core.jpg'
+                    : '/images/editorial/collection-entry.jpg';
+                return (
+                  <Link
+                    key={collection.slug}
+                    href={`/products?collection=${collection.slug}`}
+                    className="group block border border-[#f5f0e6]/15 bg-[#141414] transition hover:border-[#f5f0e6]/50"
+                  >
+                    <div className="relative aspect-[16/10] overflow-hidden border-b border-[#f5f0e6]/12 bg-[#181715]">
+                      <Image
+                        src={collectionImage}
+                        alt={`${collection.title} Collection`}
+                        fill
+                        sizes="(min-width: 768px) 50vw, 100vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                      />
+                    </div>
+                    <div className="p-6 sm:p-8">
+                      <p className="text-[11px] uppercase tracking-[0.22em] text-[#b5afa4]">
+                        Collection
+                      </p>
+                      <h3 className="mt-1.5 text-xl font-medium uppercase tracking-[0.06em]">
+                        {collection.title}
+                      </h3>
+                      <p className="mt-2 text-sm text-[#f5f0e6]/75">
+                        {collection.description ?? 'Curated everyday carry.'}
+                      </p>
+                      <span className="mt-5 inline-block text-xs uppercase tracking-[0.18em] text-[#f5f0e6] group-hover:underline group-hover:underline-offset-4">
+                        Explore {collection.title} ↗
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -191,66 +207,40 @@ export default async function HomePage() {
               <div className="mt-10 divide-y divide-[#111111]/15">
                 {products.map((product, index) => {
                   const primaryVariant = product.variants[0];
-                  const isFullWidth = index === 2;
                   const imageFirst = index % 2 === 0;
-
-                  if (isFullWidth) {
-                    return (
-                      <article key={product.id} className="py-12 first:pt-0 last:pb-0">
-                        <div className="border border-[#111111]/15 bg-[#ebe3d5]">
-                          <div className="flex aspect-[16/9] w-full items-center justify-center border-b border-[#111111]/12 p-8 text-center text-xs uppercase tracking-[0.2em] text-[#57524b]">
-                            {product.media[0]?.altText ?? `${product.title} Lifestyle Placeholder`}
-                          </div>
-                          <div className="flex flex-col justify-between gap-6 p-6 sm:flex-row sm:items-end sm:p-8">
-                            <div className="max-w-xl">
-                              <p className="text-[11px] uppercase tracking-[0.22em] text-[#57524b]">
-                                {product.collections[0]?.title ?? 'BELONG'} Collection
-                              </p>
-                              <h3 className="mt-1 text-2xl font-medium uppercase tracking-tight">
-                                {product.title}
-                              </h3>
-                              {product.description ? (
-                                <p className="mt-2 text-sm leading-relaxed text-[#57524b]">
-                                  {product.description}
-                                </p>
-                              ) : null}
-                            </div>
-                            <div className="flex flex-col items-start gap-3 sm:items-end">
-                              {primaryVariant ? (
-                                <p className="text-lg font-medium">
-                                  {formatInrFromPaise(primaryVariant.pricePaise)}
-                                </p>
-                              ) : null}
-                              <Link
-                                href={`/products/${product.slug}`}
-                                className="inline-flex items-center gap-2 border border-[#111111] bg-[#111111] px-5 py-3 text-xs font-medium uppercase tracking-[0.18em] text-[#f5f0e6] hover:bg-transparent hover:text-[#111111]"
-                              >
-                                Explore Product <span aria-hidden="true">↗</span>
-                              </Link>
-                            </div>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  }
+                  const mediaUrl = resolveMediaUrl(product.media[0]?.objectKey);
+                  const mediaAlt =
+                    product.media[0]?.altText ?? `${product.title} product photograph`;
 
                   return (
                     <article
                       key={product.id}
                       className="grid items-center gap-8 py-12 first:pt-0 last:pb-0 lg:grid-cols-12"
                     >
-                      <div className={`lg:col-span-7 ${imageFirst ? 'lg:order-1' : 'lg:order-2'}`}>
+                      <div className={`lg:col-span-6 ${imageFirst ? 'lg:order-1' : 'lg:order-2'}`}>
                         <Link
                           href={`/products/${product.slug}`}
                           className="group block overflow-hidden border border-[#111111]/15 bg-[#ebe3d5]"
                         >
-                          <div className="flex aspect-[4/3] items-center justify-center p-8 text-center text-xs uppercase tracking-[0.2em] text-[#57524b] transition-transform duration-500 group-hover:scale-[1.02]">
-                            {product.media[0]?.altText ?? `${product.title} Studio Placeholder`}
+                          <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden">
+                            {mediaUrl ? (
+                              <Image
+                                src={mediaUrl}
+                                alt={mediaAlt}
+                                fill
+                                sizes="(min-width: 1024px) 50vw, 100vw"
+                                className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                              />
+                            ) : (
+                              <span className="p-8 text-center text-xs uppercase tracking-[0.2em] text-[#57524b] transition-transform duration-500 group-hover:scale-[1.02]">
+                                {mediaAlt}
+                              </span>
+                            )}
                           </div>
                         </Link>
                       </div>
 
-                      <div className={`lg:col-span-5 ${imageFirst ? 'lg:order-2' : 'lg:order-1'}`}>
+                      <div className={`lg:col-span-6 ${imageFirst ? 'lg:order-2' : 'lg:order-1'}`}>
                         <p className="text-[11px] uppercase tracking-[0.22em] text-[#57524b]">
                           {product.collections[0]?.title ?? 'BELONG'} Collection
                         </p>
@@ -289,7 +279,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Section 5: Cinematic Product Storytelling (Video Placeholder) */}
+        {/* Section 5: Cinematic Product Storytelling */}
         <section
           aria-labelledby="motion-film-heading"
           className="border-y border-[#f5f0e6]/15 bg-[#0b0b0b] px-4 py-16 sm:px-6 sm:py-24"
@@ -308,21 +298,30 @@ export default async function HomePage() {
                 </h2>
               </div>
               <p className="max-w-sm text-xs leading-relaxed text-[#f5f0e6]/70">
-                Responsive 16:9 video slot supporting lazy loading, poster frame, and reduced-motion
-                fallback.
+                Silhouette · Material &amp; Hardware · Organized Compartments · Everyday Carry
               </p>
             </div>
 
-            <div className="mt-8 flex aspect-video w-full flex-col items-center justify-center border border-[#f5f0e6]/20 bg-[#141414] p-8 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#f5f0e6]/40 text-sm">
-                ▶
-              </div>
-              <p className="mt-4 text-xs uppercase tracking-[0.24em] text-[#f5f0e6]">
-                Cinematic Product Film Placeholder
-              </p>
-              <p className="mt-2 max-w-md text-xs text-[#b5afa4]">
-                Silhouette · Material &amp; Hardware · Organized Compartments · Everyday Carry
-              </p>
+            <div className="relative mt-8 aspect-video w-full overflow-hidden border border-[#f5f0e6]/20 bg-[#141414]">
+              <video
+                src="/videos/belong-motion-film.mp4"
+                poster="/images/editorial/lifestyle-feature.jpg"
+                autoPlay
+                muted
+                loop
+                playsInline
+                controls
+                preload="metadata"
+                aria-label="BELONG Motion Film showcasing silhouettes, materials, hardware, and everyday carry"
+                className="h-full w-full object-cover motion-reduce:hidden"
+              />
+              <Image
+                src="/images/editorial/lifestyle-feature.jpg"
+                alt="BELONG — Motion Film poster"
+                fill
+                sizes="(min-width: 1280px) 1152px, 100vw"
+                className="hidden object-cover motion-reduce:block"
+              />
             </div>
           </div>
         </section>
@@ -356,8 +355,14 @@ export default async function HomePage() {
               </div>
             </div>
             <div className="lg:col-span-6">
-              <div className="flex aspect-[4/3] items-center justify-center border border-[#111111]/15 bg-[#ebe3d5] p-8 text-center text-xs uppercase tracking-[0.2em] text-[#57524b]">
-                Craftsmanship &amp; Material Detail Placeholder
+              <div className="relative aspect-[4/3] overflow-hidden border border-[#111111]/15 bg-[#ebe3d5]">
+                <Image
+                  src="/images/editorial/craftsmanship-detail.jpg"
+                  alt="BELONG craftsmanship — matte black leather, ballistic nylon, and anodized hardware"
+                  fill
+                  sizes="(min-width: 1024px) 50vw, 100vw"
+                  className="object-cover"
+                />
               </div>
             </div>
           </div>

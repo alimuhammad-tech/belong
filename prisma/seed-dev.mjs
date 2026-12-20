@@ -86,17 +86,17 @@ const SEED_PRODUCTS = [
     ],
     media: [
       {
-        objectKey: 'dev/everyday-front',
+        objectKey: '/images/bags/synthetic-entry-tote-01.jpg',
         altText: 'The Everyday Backpack — Front Studio View',
         sortOrder: 0,
       },
       {
-        objectKey: 'dev/everyday-back',
-        altText: 'The Everyday Backpack — Back & Straps',
+        objectKey: '/images/bags/synthetic-entry-sling-02.jpg',
+        altText: 'The Everyday Backpack — Three-Quarter View',
         sortOrder: 1,
       },
       {
-        objectKey: 'dev/everyday-inside',
+        objectKey: '/images/bags/synthetic-entry-pouch-03.jpg',
         altText: 'The Everyday Backpack — Organized Interior',
         sortOrder: 2,
       },
@@ -132,12 +132,12 @@ const SEED_PRODUCTS = [
     ],
     media: [
       {
-        objectKey: 'dev/nomad-front',
+        objectKey: '/images/bags/synthetic-core-weekender-04.jpg',
         altText: 'The Nomad Backpack — Front Studio View',
         sortOrder: 0,
       },
       {
-        objectKey: 'dev/nomad-detail',
+        objectKey: '/images/editorial/craftsmanship-detail.jpg',
         altText: 'The Nomad Backpack — Hardware & Pocket Detail',
         sortOrder: 1,
       },
@@ -161,12 +161,12 @@ const SEED_PRODUCTS = [
     ],
     media: [
       {
-        objectKey: 'dev/trail-lifestyle',
+        objectKey: '/images/editorial/lifestyle-feature.jpg',
         altText: 'The Trail Backpack — Full-Width Lifestyle View',
         sortOrder: 0,
       },
       {
-        objectKey: 'dev/trail-front',
+        objectKey: '/images/bags/synthetic-core-brief-05.jpg',
         altText: 'The Trail Backpack — Studio Front View',
         sortOrder: 1,
       },
