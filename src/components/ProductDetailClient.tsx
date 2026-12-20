@@ -82,11 +82,11 @@ export function ProductDetailClient({ product, reviews }: ProductDetailClientPro
 
   return (
     <div className="pb-20 lg:pb-0">
-      <div className="mt-6 grid gap-10 lg:grid-cols-12">
+      <div className="mt-6 grid items-start gap-10 lg:grid-cols-12">
         {/* Left: Gallery (Thumbnails + Primary 4:5 Frame) */}
-        <div className="flex flex-col-reverse gap-4 sm:flex-row lg:col-span-7">
+        <div className="flex min-w-0 flex-col-reverse gap-4 sm:flex-row sm:items-start lg:col-span-7">
           {mediaList.length > 1 ? (
-            <div className="flex gap-3 overflow-x-auto sm:w-20 sm:flex-col">
+            <div className="flex shrink-0 gap-3 overflow-x-auto sm:w-20 sm:flex-col">
               {mediaList.map((item, idx) => (
                 <button
                   key={item.id}
@@ -105,7 +105,7 @@ export function ProductDetailClient({ product, reviews }: ProductDetailClientPro
             </div>
           ) : null}
 
-          <div className="flex aspect-[4/5] flex-1 flex-col items-center justify-center border border-[#111111]/15 bg-[#e6ddd0] p-8 text-center">
+          <div className="flex aspect-[4/5] min-w-0 w-full flex-1 flex-col items-center justify-center overflow-hidden border border-[#111111]/15 bg-[#e6ddd0] p-8 text-center">
             <p className="text-xs uppercase tracking-[0.2em] text-[#57524b]">
               {activeMedia.mediaType === 'video' ? 'Product Video' : 'Studio Photography'}
             </p>
@@ -114,7 +114,7 @@ export function ProductDetailClient({ product, reviews }: ProductDetailClientPro
         </div>
 
         {/* Right: Purchase Panel */}
-        <div className="lg:col-span-5">
+        <div className="min-w-0 lg:col-span-5">
           <p className="text-xs uppercase tracking-[0.2em] text-[#57524b]">
             {product.collections[0]?.title ?? 'BELONG'} Collection
           </p>
@@ -238,7 +238,12 @@ export function ProductDetailClient({ product, reviews }: ProductDetailClientPro
             <details open className="group py-4">
               <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-medium uppercase tracking-[0.16em]">
                 <span>Product Details &amp; Specifications</span>
-                <span aria-hidden="true">+</span>
+                <span aria-hidden="true" className="group-open:hidden">
+                  +
+                </span>
+                <span aria-hidden="true" className="hidden group-open:inline">
+                  −
+                </span>
               </summary>
               <div className="mt-3 text-xs leading-relaxed text-[#57524b]">
                 {product.specifications && Object.keys(product.specifications).length > 0 ? (
@@ -259,7 +264,12 @@ export function ProductDetailClient({ product, reviews }: ProductDetailClientPro
             <details className="group py-4">
               <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-medium uppercase tracking-[0.16em]">
                 <span>Materials &amp; Care</span>
-                <span aria-hidden="true">+</span>
+                <span aria-hidden="true" className="group-open:hidden">
+                  +
+                </span>
+                <span aria-hidden="true" className="hidden group-open:inline">
+                  −
+                </span>
               </summary>
               <p className="mt-3 text-xs leading-relaxed text-[#57524b]">
                 Wipe clean with a soft damp cloth. Avoid prolonged direct sunlight or harsh
@@ -270,7 +280,12 @@ export function ProductDetailClient({ product, reviews }: ProductDetailClientPro
             <details className="group py-4">
               <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-medium uppercase tracking-[0.16em]">
                 <span>Shipping &amp; Cancellations</span>
-                <span aria-hidden="true">+</span>
+                <span aria-hidden="true" className="group-open:hidden">
+                  +
+                </span>
+                <span aria-hidden="true" className="hidden group-open:inline">
+                  −
+                </span>
               </summary>
               <p className="mt-3 text-xs leading-relaxed text-[#57524b]">
                 Location-based shipping fees are calculated at checkout. Full pre-dispatch
