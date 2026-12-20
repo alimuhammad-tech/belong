@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ProductDetailClient } from '@/components/ProductDetailClient';
 import { StorefrontFooter } from '@/components/StorefrontFooter';
 import { StorefrontHeader } from '@/components/StorefrontHeader';
 import { AppError } from '@/lib/api-error';
@@ -9,8 +10,10 @@ import {
   formatInrFromPaise,
   getPublicProductBySlug,
   listPublicCollections,
+  listPublicProducts,
 } from '@/modules/catalogue';
 import { slugSchema } from '@/modules/catalogue/catalogue.types';
+import { listApprovedProductReviews } from '@/modules/marketing';
 
 export const revalidate = 60;
 
@@ -61,7 +64,20 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
     throw error;
   }
 
-  const collections = await listPublicCollections().catch(() => []);
+  const [collections, reviewsPage, relatedPage] = await Promise.all([
+    listPublicCollections().catch(() => []),
+    listApprovedProductReviews({ productId: product.id, limit: 10 }).catch(() => ({
+      items: [],
+      nextCursor: null,
+    })),
+    listPublicProducts({ collection: product.collections[0]?.slug, limit: 4 }).catch(() => ({
+      items: [],
+      nextCursor: null,
+    })),
+  ]);
+
+  const relatedProducts = relatedPage.items.filter((p) => p.id !== product.id).slice(0, 3);
+
   const baseUrl = getServerEnv().APP_URL.replace(/\/+$/, '');
   const productUrl = `${baseUrl}/products/${product.slug}`;
   const offers = product.variants.map((variant) => ({
@@ -82,102 +98,51 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   };
 
   return (
-    <div className="min-h-screen bg-[#0b0b0b] text-[#f5f0e6]">
+    <div className="min-h-screen bg-[#f3ede3] text-[#111111]">
       <StorefrontHeader collections={collections} />
 
       <main id="main-content" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <Link
           href="/products"
-          className="text-xs uppercase tracking-[0.18em] text-[#f5f0e6]/65 hover:text-[#f5f0e6]"
+          className="text-xs uppercase tracking-[0.18em] text-[#57524b] hover:text-[#111111]"
         >
           ← Back to Catalogue
         </Link>
 
-        <div className="mt-6 grid gap-10 lg:grid-cols-2">
-          <div className="space-y-4">
-            {product.media.length > 0 ? (
-              product.media.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex aspect-[4/5] w-full flex-col items-center justify-center border border-[#f5f0e6]/15 bg-[#181614] p-8 text-center text-xs uppercase tracking-[0.18em] text-[#f5f0e6]/55"
-                >
-                  <span>
-                    {item.mediaType === 'video' ? 'Video Placeholder' : 'Image Placeholder'}
-                  </span>
-                  <span className="mt-2 text-[#f5f0e6]/75">{item.altText}</span>
-                </div>
-              ))
-            ) : (
-              <div className="flex aspect-[4/5] w-full items-center justify-center border border-[#f5f0e6]/15 bg-[#181614] p-8 text-center text-xs uppercase tracking-[0.18em] text-[#f5f0e6]/50">
-                Full-Width Product Photography Placeholder
-              </div>
-            )}
-          </div>
+        <ProductDetailClient product={product} reviews={reviewsPage.items} />
 
-          <div>
-            <div className="flex flex-wrap gap-2">
-              {product.collections.map((c) => (
-                <span
-                  key={c.id}
-                  className="border border-[#f5f0e6]/25 px-2.5 py-1 text-[11px] uppercase tracking-[0.16em] text-[#f5f0e6]/75"
+        {relatedProducts.length > 0 ? (
+          <section
+            className="mt-16 border-t border-[#111111]/15 pt-10"
+            aria-labelledby="related-heading"
+          >
+            <h2 id="related-heading" className="text-lg font-medium uppercase tracking-[0.14em]">
+              Related Silhouettes
+            </h2>
+            <div className="mt-6 grid gap-6 sm:grid-cols-3">
+              {relatedProducts.map((rel) => (
+                <Link
+                  key={rel.id}
+                  href={`/products/${rel.slug}`}
+                  className="border border-[#111111]/15 bg-[#ebe3d5]/60 transition hover:border-[#111111]/55"
                 >
-                  {c.title}
-                </span>
+                  <div className="flex aspect-[4/5] items-center justify-center border-b border-[#111111]/10 bg-[#e6ddd0] p-4 text-center text-xs uppercase tracking-[0.16em] text-[#57524b]">
+                    {rel.media[0]?.altText ?? 'Product Image'}
+                  </div>
+                  <div className="p-4">
+                    <p className="text-sm font-medium uppercase tracking-wide">{rel.title}</p>
+                    {rel.variants[0] ? (
+                      <p className="mt-1 text-xs text-[#57524b]">
+                        {formatInrFromPaise(rel.variants[0].pricePaise)}
+                      </p>
+                    ) : null}
+                  </div>
+                </Link>
               ))}
             </div>
+          </section>
+        ) : null}
 
-            <h1 className="mt-4 text-3xl font-light tracking-wide">{product.title}</h1>
-            <p className="mt-4 text-sm leading-relaxed text-[#f5f0e6]/80">{product.description}</p>
-
-            <section className="mt-8 border-t border-[#f5f0e6]/15 pt-6">
-              <h2 className="text-xs uppercase tracking-[0.2em] text-[#f5f0e6]/60">Variants</h2>
-              <div className="mt-3 space-y-3">
-                {product.variants.map((variant) => (
-                  <div
-                    key={variant.id}
-                    className="flex items-center justify-between border border-[#f5f0e6]/20 bg-[#121110] px-4 py-3"
-                  >
-                    <div>
-                      <p className="text-sm font-medium">{variant.title}</p>
-                      <p className="text-xs text-[#f5f0e6]/55">SKU: {variant.sku}</p>
-                      {variant.attributes && Object.keys(variant.attributes).length > 0 ? (
-                        <p className="mt-1 text-xs text-[#f5f0e6]/65">
-                          {Object.entries(variant.attributes)
-                            .map(([k, v]) => `${k}: ${String(v)}`)
-                            .join(' · ')}
-                        </p>
-                      ) : null}
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm">{formatInrFromPaise(variant.pricePaise)}</p>
-                      {variant.mrpPaise !== null && variant.mrpPaise > variant.pricePaise ? (
-                        <p className="text-xs text-[#f5f0e6]/50 line-through">
-                          {formatInrFromPaise(variant.mrpPaise)}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {product.specifications && Object.keys(product.specifications).length > 0 ? (
-              <section className="mt-8 border-t border-[#f5f0e6]/15 pt-6">
-                <h2 className="text-xs uppercase tracking-[0.2em] text-[#f5f0e6]/60">
-                  Specifications
-                </h2>
-                <dl className="mt-3 divide-y divide-[#f5f0e6]/10 border border-[#f5f0e6]/15">
-                  {Object.entries(product.specifications).map(([key, value]) => (
-                    <div key={key} className="flex justify-between px-4 py-2.5 text-sm">
-                      <dt className="text-[#f5f0e6]/60">{key}</dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            ) : null}
-          </div>
-        </div>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

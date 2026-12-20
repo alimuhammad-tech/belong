@@ -1,8 +1,41 @@
 @import 'tailwindcss';
 
+:root {
+  --bg-dark: #0b0b0b;
+  --bg-dark-elevated: #141414;
+  --bg-ivory: #f3ede3;
+  --bg-ivory-alt: #ebe3d5;
+  --text-on-dark: #f5f0e6;
+  --text-on-dark-muted: #b5afa4;
+  --text-on-ivory: #111111;
+  --text-on-ivory-muted: #57524b;
+  --border-dark: rgba(245, 240, 230, 0.16);
+  --border-ivory: rgba(17, 17, 17, 0.14);
+  --success: #1f6f43;
+  --warning: #9a6700;
+  --error: #b42318;
+}
+
 :focus-visible {
-  outline: 2px solid #f5f0e6;
+  outline: 2px solid currentColor;
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes belongFadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .reveal-fade-up {
+    animation: belongFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
