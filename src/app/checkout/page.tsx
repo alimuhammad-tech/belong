@@ -478,7 +478,8 @@ export default function CheckoutPage() {
                       onChange={() => setPaymentMethod('cod')}
                     />
                     <span>
-                      Cash on Delivery (₹0 extra COD fee
+                      Cash on Delivery (₹0 extra COD fee · ₹499–₹5,000 on eligible ready-stock
+                      orders
                       {hasPreorderOrMixed ? ' — unavailable for pre-order/mixed carts' : ''})
                     </span>
                   </label>

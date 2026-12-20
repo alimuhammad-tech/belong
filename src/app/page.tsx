@@ -384,7 +384,7 @@ export default async function HomePage() {
             <div className="border-l border-[#111111]/25 pl-4">
               <p className="text-xs font-medium uppercase tracking-[0.16em]">Cash on Delivery</p>
               <p className="mt-1 text-xs text-[#57524b]">
-                Available on eligible ready-stock orders with ₹0 extra COD fee.
+                ₹0 COD fee on eligible ready-stock orders between ₹499 and ₹5,000.
               </p>
             </div>
             <div className="border-l border-[#111111]/25 pl-4">
