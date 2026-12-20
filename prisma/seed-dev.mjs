@@ -9,6 +9,36 @@ if (!connectionString) {
   throw new Error('DATABASE_URL or DIRECT_URL must be set.');
 }
 
+const SEED_SHIPPING_ZONES = [
+  {
+    code: 'METRO',
+    name: 'Metro India',
+    pinPrefixes: [
+      '110',
+      '122',
+      '201',
+      '302',
+      '380',
+      '400',
+      '401',
+      '411',
+      '500',
+      '560',
+      '600',
+      '700',
+    ],
+    isServiceable: true,
+    feePaise: 4900,
+  },
+  {
+    code: 'PAN-INDIA',
+    name: 'Pan-India (Rest of India)',
+    pinPrefixes: ['1', '2', '3', '4', '5', '6', '7', '8'],
+    isServiceable: true,
+    feePaise: 9900,
+  },
+];
+
 const SEED_COLLECTIONS = [
   {
     slug: 'entry',
@@ -150,6 +180,33 @@ async function main() {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+
+    for (const zone of SEED_SHIPPING_ZONES) {
+      const zoneRes = await client.query(
+        `INSERT INTO shipping_zones (id, code, name, pin_prefixes, is_serviceable, updated_at)
+         VALUES (gen_random_uuid(), $1, $2, $3::text[], $4, now())
+         ON CONFLICT (code) DO UPDATE
+           SET name = EXCLUDED.name,
+               pin_prefixes = EXCLUDED.pin_prefixes,
+               is_serviceable = EXCLUDED.is_serviceable,
+               updated_at = now()
+         RETURNING id`,
+        [zone.code, zone.name, zone.pinPrefixes, zone.isServiceable],
+      );
+      const zoneId = zoneRes.rows[0].id;
+      const existingRates = await client.query(
+        `SELECT count(*)::int AS cnt FROM shipping_rates WHERE zone_id = $1 AND is_active = true`,
+        [zoneId],
+      );
+      if (existingRates.rows[0].cnt === 0) {
+        await client.query(
+          `INSERT INTO shipping_rates (id, zone_id, fee_paise, is_active, effective_from)
+           VALUES (gen_random_uuid(), $1, $2, true, now())`,
+          [zoneId, zone.feePaise],
+        );
+      }
+    }
+
     const collectionIds = new Map();
 
     for (const col of SEED_COLLECTIONS) {

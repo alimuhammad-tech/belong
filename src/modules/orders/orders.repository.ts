@@ -7,6 +7,7 @@ import { isRetryablePgError } from '@/lib/db-retry';
 import { buildShipmentsAndTotals } from '@/modules/checkout/checkout.service';
 import type { QuoteShipmentDto } from '@/modules/checkout/checkout.types';
 import { resolveShippingRateForPin } from '@/modules/shipping/shipping.service';
+import { COD_MAX_ORDER_PAISE, COD_MIN_ORDER_PAISE } from '@/modules/shipping/shipping.types';
 import type { CreateOrderInput, OrderDto, PaginatedOrdersDto } from './orders.types';
 
 // Retry helper imported from @/lib/db-retry
@@ -278,6 +279,17 @@ export const prismaOrdersRepository: OrdersRepository = {
             const randomHex = crypto.randomBytes(4).toString('hex').toUpperCase();
             const orderNumber = `BLG-${Date.now().toString(36).toUpperCase()}-${randomHex}`;
             const isCod = input.paymentMethod === 'cod';
+            if (
+              isCod &&
+              (recomputed.totals.totalPaise < COD_MIN_ORDER_PAISE ||
+                recomputed.totals.totalPaise > COD_MAX_ORDER_PAISE)
+            ) {
+              throw new AppError(
+                422,
+                'UNPROCESSABLE_ENTITY',
+                'Cash on Delivery is available for orders between ₹499 and ₹5,000. Orders above ₹5,000 must be prepaid online.',
+              );
+            }
             const reservationExpiry = new Date(now.getTime() + 15 * 60 * 1000);
 
             const sortedItems = [...cart.items].sort((a, b) => {

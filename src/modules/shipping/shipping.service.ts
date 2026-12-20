@@ -1,7 +1,49 @@
 import 'server-only';
 import { AppError } from '@/lib/api-error';
 import { getDb } from '@/lib/db';
-import type { ShippingQuoteResult } from './shipping.types';
+import type { ShippingQuoteResult, ShippingZoneWithActiveRate } from './shipping.types';
+
+/**
+ * Resolves the best shipping zone using longest-prefix PIN matching.
+ * When two zones share the same matching prefix length, an unserviceable override wins.
+ */
+export function matchShippingZoneForPin(
+  zones: ShippingZoneWithActiveRate[],
+  postalCode: string,
+): ShippingQuoteResult | null {
+  let bestMatch: { prefixLen: number; serviceable: boolean; result: ShippingQuoteResult | null } = {
+    prefixLen: -1,
+    serviceable: false,
+    result: null,
+  };
+
+  for (const zone of zones) {
+    for (const prefix of zone.pinPrefixes) {
+      if (!postalCode.startsWith(prefix)) {
+        continue;
+      }
+      const isLonger = prefix.length > bestMatch.prefixLen;
+      const isEqualUnserviceableOverride =
+        prefix.length === bestMatch.prefixLen && !zone.isServiceable;
+
+      if (isLonger || isEqualUnserviceableOverride) {
+        bestMatch = {
+          prefixLen: prefix.length,
+          serviceable: zone.isServiceable,
+          result:
+            zone.isServiceable && zone.activeFeePaise !== null
+              ? { zoneCode: zone.code, zoneName: zone.name, feePaise: zone.activeFeePaise }
+              : null,
+        };
+      }
+    }
+  }
+
+  if (!bestMatch.serviceable || !bestMatch.result) {
+    return null;
+  }
+  return bestMatch.result;
+}
 
 export interface ShippingRepository {
   findActiveRateForPin(postalCode: string, now?: Date): Promise<ShippingQuoteResult | null>;
@@ -25,40 +67,15 @@ export const prismaShippingRepository: ShippingRepository = {
       },
     });
 
-    let bestMatch: { prefixLen: number; serviceable: boolean; result: ShippingQuoteResult | null } =
-      {
-        prefixLen: -1,
-        serviceable: false,
-        result: null,
-      };
+    const normalized: ShippingZoneWithActiveRate[] = zones.map((zone) => ({
+      code: zone.code,
+      name: zone.name,
+      pinPrefixes: zone.pinPrefixes,
+      isServiceable: zone.isServiceable,
+      activeFeePaise: zone.rates[0] ? Number(zone.rates[0].feePaise) : null,
+    }));
 
-    for (const zone of zones) {
-      for (const prefix of zone.pinPrefixes) {
-        if (!postalCode.startsWith(prefix)) {
-          continue;
-        }
-        const isLonger = prefix.length > bestMatch.prefixLen;
-        const isEqualUnserviceableOverride =
-          prefix.length === bestMatch.prefixLen && !zone.isServiceable;
-
-        if (isLonger || isEqualUnserviceableOverride) {
-          const rate = zone.rates[0];
-          bestMatch = {
-            prefixLen: prefix.length,
-            serviceable: zone.isServiceable,
-            result:
-              zone.isServiceable && rate
-                ? { zoneCode: zone.code, zoneName: zone.name, feePaise: Number(rate.feePaise) }
-                : null,
-          };
-        }
-      }
-    }
-
-    if (!bestMatch.serviceable || !bestMatch.result) {
-      return null;
-    }
-    return bestMatch.result;
+    return matchShippingZoneForPin(normalized, postalCode);
   },
 };
 
