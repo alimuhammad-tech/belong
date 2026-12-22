@@ -13,6 +13,7 @@ vi.mock('@/modules/catalogue', async () => {
     ...actual,
     listPublicProducts: listPublicProductsMock,
     getPublicProductBySlug: getPublicProductBySlugMock,
+    getCachedPublicProductBySlug: getPublicProductBySlugMock,
   };
 });
 

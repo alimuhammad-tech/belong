@@ -14,6 +14,27 @@ function getSupabaseOrigin(): string | null {
 
 const isProduction = process.env.NODE_ENV === 'production';
 const supabaseOrigin = getSupabaseOrigin();
+
+function getR2Origin(): { origin: string; hostname: string } | null {
+  const raw = process.env.R2_PUBLIC_BASE_URL ?? process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL;
+  if (!raw) {
+    return null;
+  }
+  try {
+    const parsed = new URL(raw);
+    return { origin: parsed.origin, hostname: parsed.hostname };
+  } catch {
+    return null;
+  }
+}
+
+const r2Info = getR2Origin();
+const imgSrcParts = ["'self'", 'data:', 'blob:'];
+if (r2Info) {
+  imgSrcParts.push(r2Info.origin);
+}
+const imgSrc = `img-src ${imgSrcParts.join(' ')}`;
+
 const connectSrcParts = ["'self'", 'https://api.razorpay.com', 'https://lumberjack.razorpay.com'];
 if (supabaseOrigin) {
   connectSrcParts.push(supabaseOrigin);
@@ -46,7 +67,7 @@ const securityHeaders = [
       scriptSrc,
       "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob:",
+      imgSrc,
       "font-src 'self'",
       "object-src 'none'",
       "base-uri 'self'",
@@ -65,6 +86,14 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   reactStrictMode: true,
   poweredByHeader: false,
+  images: {
+    formats: ['image/avif', 'image/webp'],
+    ...(r2Info
+      ? {
+          remotePatterns: [{ protocol: 'https', hostname: r2Info.hostname }],
+        }
+      : {}),
+  },
   async headers() {
     return [
       {

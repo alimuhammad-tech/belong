@@ -67,12 +67,25 @@ export interface CatalogueAuditContext {
   actorRole: UserRole;
 }
 
+export interface RelatedProductSummary {
+  id: string;
+  slug: string;
+  title: string;
+  pricePaise: number | null;
+  media: { objectKey: string; altText: string | null } | null;
+}
+
 export interface CatalogueRepository {
   listProducts(
     query: ListProductsQuery,
     forcedStatus?: ProductStatus,
   ): Promise<PaginatedProductsDto>;
   findProductBySlug(slug: string, forcedStatus?: ProductStatus): Promise<ProductDto | null>;
+  findRelatedProducts(
+    excludeProductId: string,
+    collectionSlug?: string,
+    limit?: number,
+  ): Promise<RelatedProductSummary[]>;
   listCollections(): Promise<CollectionDto[]>;
   createProduct(input: CreateProductInput, audit?: CatalogueAuditContext): Promise<ProductDto>;
   updateProduct(
@@ -138,6 +151,43 @@ export const prismaCatalogueRepository: CatalogueRepository = {
       include: productInclude,
     });
     return row ? toProductDto(row) : null;
+  },
+
+  async findRelatedProducts(excludeProductId, collectionSlug, limit = 3) {
+    const db = getDb();
+    const rows = await db.product.findMany({
+      where: {
+        status: 'published',
+        id: { not: excludeProductId },
+        ...(collectionSlug ? { collections: { some: { collection: { slug: collectionSlug } } } } : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit,
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        variants: {
+          orderBy: { createdAt: 'asc' },
+          take: 1,
+          select: { pricePaise: true },
+        },
+        media: {
+          orderBy: { sortOrder: 'asc' },
+          take: 1,
+          select: { objectKey: true, altText: true },
+        },
+      },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      slug: row.slug,
+      title: row.title,
+      pricePaise: row.variants[0] ? Number(row.variants[0].pricePaise) : null,
+      media: row.media[0]
+        ? { objectKey: row.media[0].objectKey, altText: row.media[0].altText }
+        : null,
+    }));
   },
 
   async listCollections() {

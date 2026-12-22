@@ -1,11 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { HeroCarousel } from '@/components/HeroCarousel';
 import { StorefrontFooter } from '@/components/StorefrontFooter';
 import { StorefrontHeader } from '@/components/StorefrontHeader';
+import { getServerEnv } from '@/lib/env';
 import { resolveMediaUrl } from '@/lib/media-url';
 import {
   formatInrFromPaise,
-  listPublicCollections,
+  listCachedPublicCollections,
   listPublicProducts,
   type CollectionDto,
   type ProductDto,
@@ -20,8 +22,8 @@ async function loadHomeData(): Promise<{
 }> {
   try {
     const [page, collections] = await Promise.all([
-      listPublicProducts({ limit: 3 }),
-      listPublicCollections(),
+      listPublicProducts({ limit: 6 }),
+      listCachedPublicCollections(),
     ]);
     return { products: page.items, collections, dbError: false };
   } catch {
@@ -31,243 +33,135 @@ async function loadHomeData(): Promise<{
 
 export default async function HomePage() {
   const { products, collections, dbError } = await loadHomeData();
-  const displayCollections =
-    collections.length > 0
-      ? collections
-      : [
-          {
-            id: 'entry',
-            slug: 'entry',
-            title: 'Entry',
-            description: 'Accessible everyday essentials.',
-          },
-          {
-            id: 'core',
-            slug: 'core',
-            title: 'Core',
-            description: 'Refined silhouettes with stronger design & utility.',
-          },
-        ];
+  const r2PublicBaseUrl = getServerEnv().R2_PUBLIC_BASE_URL ?? null;
 
   return (
     <div className="min-h-screen bg-[#0b0b0b] text-[#f5f0e6]">
       <StorefrontHeader collections={collections} />
 
       <main id="main-content">
-        {/* Section 2: Full-width Warm Ivory Hero (Concept Board 2) */}
-        <section
-          aria-label="Hero showcase"
-          className="relative flex min-h-[72vh] w-full flex-col justify-center border-b border-[#111111]/15 bg-[#f3ede3] px-4 py-14 text-[#111111] sm:px-8 sm:py-20"
-        >
-          <div className="mx-auto grid w-full max-w-6xl items-center gap-10 lg:grid-cols-12">
-            <div className="reveal-fade-up lg:col-span-6">
-              <p className="text-xs uppercase tracking-[0.26em] text-[#57524b]">
-                The First Collection
-              </p>
-              <h1 className="mt-4 text-4xl font-semibold uppercase leading-[1.04] tracking-tight sm:text-6xl">
-                Carry
-                <br />
-                What
-                <br />
-                Matters.
-              </h1>
-              <p className="mt-4 max-w-md text-sm leading-relaxed text-[#57524b]">
-                Functional bags for everyday life — balanced silhouettes across our Entry and Core
-                collections.
-              </p>
-              <div className="mt-8">
-                <Link
-                  href="/products"
-                  className="inline-flex items-center gap-2 border border-[#111111] bg-[#111111] px-6 py-3.5 text-xs font-medium uppercase tracking-[0.18em] text-[#f5f0e6] transition hover:bg-transparent hover:text-[#111111]"
-                >
-                  Explore Collection <span aria-hidden="true">→</span>
-                </Link>
-              </div>
-            </div>
+        {/* 1. Hero Section — 3-Slide Carousel */}
+        <HeroCarousel />
 
-            <div className="lg:col-span-6">
-              <div className="relative aspect-[6/5] w-full overflow-hidden border border-[#111111]/15 bg-[#e6ddd0]">
-                <Image
-                  src="/images/editorial/hero-trio-clean.png"
-                  alt="BELONG Entry and Core collections — three signature backpacks"
-                  fill
-                  priority
-                  sizes="(min-width: 1024px) 50vw, 100vw"
-                  className="object-cover"
-                />
-              </div>
+        {/* 2. Illustrative Video Section (Placeholder) */}
+        <section
+          aria-labelledby="brand-film-heading"
+          className="w-full border-b border-[#f5f0e6]/15 bg-[#0b0b0b]"
+        >
+          <div className="relative flex aspect-[4/5] w-full flex-col items-center justify-center overflow-hidden bg-[#141414] px-6 py-12 text-center sm:aspect-[16/9] sm:max-h-[640px]">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#f5f0e6]/40 bg-[#0b0b0b]/60 text-sm text-[#f5f0e6]">
+              ▶
             </div>
+            <p className="mt-4 text-[11px] uppercase tracking-[0.24em] text-[#b5afa4]">
+              Illustrative Brand Film
+            </p>
+            <h2
+              id="brand-film-heading"
+              className="mt-1.5 text-lg font-medium uppercase tracking-[0.14em] text-[#f5f0e6] sm:text-xl"
+            >
+              Video Placeholder
+            </h2>
+            <p className="mt-2 max-w-md text-xs text-[#b5afa4]">
+              Full-width responsive slot reserved for the BELONG brand film (16:9 desktop · 4:5
+              mobile).
+            </p>
           </div>
         </section>
 
-        {/* Section 3: Collection Introduction (Entry & Core) */}
+        {/* 3. Product Listing — Shopify Video Reference (Real Admin Products Only) */}
         <section
-          aria-labelledby="collections-heading"
-          className="border-b border-[#f5f0e6]/15 bg-[#0b0b0b] px-4 py-16 sm:px-6 sm:py-20"
+          aria-labelledby="collections-listing-heading"
+          className="bg-[#f3ede3] px-4 py-14 text-[#111111] sm:px-6 sm:py-20"
         >
           <div className="mx-auto max-w-6xl">
-            <div className="flex items-end justify-between border-b border-[#f5f0e6]/12 pb-5">
-              <div>
-                <p className="text-xs uppercase tracking-[0.22em] text-[#b5afa4]">Collections</p>
-                <h2 id="collections-heading" className="mt-1 text-2xl font-light tracking-wide">
-                  Two Focused Lines
-                </h2>
-              </div>
-              <Link
-                href="/products"
-                className="shrink-0 whitespace-nowrap text-xs uppercase tracking-[0.18em] text-[#f5f0e6]/80 hover:text-[#f5f0e6]"
+            <div className="text-center">
+              <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-[#57524b]">
+                01 — The Collections
+              </p>
+              <h2
+                id="collections-listing-heading"
+                className="mt-2 text-xl font-medium tracking-tight text-[#111111] sm:text-2xl"
               >
-                Shop All ↗
-              </Link>
-            </div>
-
-            <div className="mt-8 grid gap-6 md:grid-cols-2">
-              {displayCollections.map((collection) => {
-                const collectionImage =
-                  collection.slug === 'core'
-                    ? '/images/editorial/collection-core.jpg'
-                    : '/images/editorial/collection-entry.jpg';
-                return (
-                  <Link
-                    key={collection.slug}
-                    href={`/products?collection=${collection.slug}`}
-                    className="group block border border-[#f5f0e6]/15 bg-[#141414] transition hover:border-[#f5f0e6]/50"
-                  >
-                    <div className="relative aspect-[16/10] overflow-hidden border-b border-[#f5f0e6]/12 bg-[#181715]">
-                      <Image
-                        src={collectionImage}
-                        alt={`${collection.title} Collection`}
-                        fill
-                        sizes="(min-width: 768px) 50vw, 100vw"
-                        className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                      />
-                    </div>
-                    <div className="p-6 sm:p-8">
-                      <p className="text-[11px] uppercase tracking-[0.22em] text-[#b5afa4]">
-                        Collection
-                      </p>
-                      <h3 className="mt-1.5 text-xl font-medium uppercase tracking-[0.06em]">
-                        {collection.title}
-                      </h3>
-                      <p className="mt-2 text-sm text-[#f5f0e6]/75">
-                        {collection.description ?? 'Curated everyday carry.'}
-                      </p>
-                      <span className="mt-5 inline-block text-xs uppercase tracking-[0.18em] text-[#f5f0e6] group-hover:underline group-hover:underline-offset-4">
-                        Explore {collection.title} ↗
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* Section 4: Featured Products — Warm Ivory, 1 Product Per Row */}
-        <section
-          aria-labelledby="featured-heading"
-          className="bg-[#f3ede3] px-4 py-16 text-[#111111] sm:px-6 sm:py-24"
-        >
-          <div className="mx-auto max-w-6xl">
-            <div className="flex items-end justify-between border-b border-[#111111]/15 pb-5">
-              <div>
-                <p className="text-xs uppercase tracking-[0.22em] text-[#57524b]">
-                  Editorial Discovery
-                </p>
-                <h2 id="featured-heading" className="mt-1 text-2xl font-medium tracking-tight">
-                  Featured Silhouettes
-                </h2>
-              </div>
-              <Link
-                href="/products"
-                className="shrink-0 whitespace-nowrap text-xs uppercase tracking-[0.18em] text-[#111111] hover:underline hover:underline-offset-4"
-              >
-                View Catalogue ↗
-              </Link>
+                Accessories built to carry the way you live.
+              </h2>
             </div>
 
             {dbError ? (
-              <p className="mt-8 text-sm text-[#57524b]">
+              <p className="mt-10 text-center text-sm text-[#57524b]">
                 Catalogue preview is temporarily unavailable. Please refresh shortly.
               </p>
             ) : products.length === 0 ? (
-              <div className="mt-8 border border-[#111111]/15 bg-[#ebe3d5] p-10 text-center">
-                <p className="text-sm text-[#57524b]">
-                  No published products yet. Publish products in Admin to populate the featured
-                  editorial showcase.
+              <div className="mx-auto mt-10 max-w-2xl rounded-2xl border border-[#111111]/12 bg-[#ebe3d5] px-6 py-16 text-center sm:px-10">
+                <p className="text-[11px] uppercase tracking-[0.24em] text-[#57524b]">
+                  BELONG Catalogue
                 </p>
-                <Link
-                  href="/products"
-                  className="mt-4 inline-block border border-[#111111] px-5 py-2.5 text-xs uppercase tracking-[0.18em] text-[#111111] hover:bg-[#111111] hover:text-[#f5f0e6]"
-                >
-                  Open Catalogue
-                </Link>
+                <h3 className="mt-3 text-2xl font-medium uppercase tracking-tight text-[#111111]">
+                  Our Collection Is Coming Soon
+                </h3>
+                <p className="mx-auto mt-2 max-w-md text-sm text-[#57524b]">
+                  Something worth carrying is on its way.
+                </p>
               </div>
             ) : (
-              <div className="mt-10 divide-y divide-[#111111]/15">
+              <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {products.map((product, index) => {
                   const primaryVariant = product.variants[0];
-                  const imageFirst = index % 2 === 0;
-                  const mediaUrl = resolveMediaUrl(product.media[0]?.objectKey);
+                  const mediaUrl = resolveMediaUrl(product.media[0]?.objectKey, r2PublicBaseUrl);
                   const mediaAlt =
                     product.media[0]?.altText ?? `${product.title} product photograph`;
 
                   return (
                     <article
                       key={product.id}
-                      className="grid items-center gap-8 py-12 first:pt-0 last:pb-0 lg:grid-cols-12"
+                      className="group flex flex-col overflow-hidden rounded-2xl border border-[#111111]/12 bg-[#ebe3d5]/70 transition hover:border-[#111111]/35"
                     >
-                      <div className={`lg:col-span-6 ${imageFirst ? 'lg:order-1' : 'lg:order-2'}`}>
-                        <Link
-                          href={`/products/${product.slug}`}
-                          className="group block overflow-hidden border border-[#111111]/15 bg-[#ebe3d5]"
-                        >
-                          <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden">
-                            {mediaUrl ? (
-                              <Image
-                                src={mediaUrl}
-                                alt={mediaAlt}
-                                fill
-                                sizes="(min-width: 1024px) 50vw, 100vw"
-                                className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                              />
-                            ) : (
-                              <span className="p-8 text-center text-xs uppercase tracking-[0.2em] text-[#57524b] transition-transform duration-500 group-hover:scale-[1.02]">
-                                {mediaAlt}
-                              </span>
-                            )}
-                          </div>
-                        </Link>
-                      </div>
+                      <Link
+                        href={`/products/${product.slug}`}
+                        className="relative block aspect-[4/5] w-full overflow-hidden bg-[#e6ddd0]"
+                      >
+                        {mediaUrl ? (
+                          <Image
+                            src={mediaUrl}
+                            alt={mediaAlt}
+                            fill
+                            loading={index < 3 ? 'eager' : 'lazy'}
+                            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                          />
+                        ) : (
+                          <span className="flex h-full w-full items-center justify-center p-6 text-center text-xs uppercase tracking-[0.18em] text-[#57524b]">
+                            {mediaAlt}
+                          </span>
+                        )}
+                      </Link>
 
-                      <div className={`lg:col-span-6 ${imageFirst ? 'lg:order-2' : 'lg:order-1'}`}>
-                        <p className="text-[11px] uppercase tracking-[0.22em] text-[#57524b]">
-                          {product.collections[0]?.title ?? 'BELONG'} Collection
-                        </p>
-                        <h3 className="mt-2 text-2xl font-medium uppercase tracking-tight sm:text-3xl">
-                          {product.title}
-                        </h3>
-                        {primaryVariant ? (
-                          <p className="mt-2 text-base font-medium">
-                            {formatInrFromPaise(primaryVariant.pricePaise)}
-                          </p>
-                        ) : null}
-                        {product.description ? (
-                          <p className="mt-4 text-sm leading-relaxed text-[#57524b]">
-                            {product.description}
-                          </p>
-                        ) : null}
-                        {product.variants.length > 1 ? (
-                          <p className="mt-4 text-xs uppercase tracking-[0.16em] text-[#57524b]">
-                            {product.variants.length} Variants Available
-                          </p>
-                        ) : null}
-                        <div className="mt-6">
+                      <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                        <div>
+                          <h3 className="text-lg font-semibold uppercase tracking-tight text-[#111111]">
+                            <Link href={`/products/${product.slug}`} className="hover:underline">
+                              {product.title}
+                            </Link>
+                          </h3>
+                          {product.description ? (
+                            <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#57524b]">
+                              {product.description}
+                            </p>
+                          ) : null}
+                        </div>
+
+                        <div className="mt-5 flex items-center justify-between gap-3">
+                          {primaryVariant ? (
+                            <p className="text-base font-semibold text-[#111111]">
+                              {formatInrFromPaise(primaryVariant.pricePaise)}
+                            </p>
+                          ) : (
+                            <span />
+                          )}
                           <Link
                             href={`/products/${product.slug}`}
-                            className="inline-flex items-center gap-2 border border-[#111111] px-5 py-3 text-xs font-medium uppercase tracking-[0.18em] text-[#111111] transition hover:bg-[#111111] hover:text-[#f5f0e6]"
+                            className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#111111] px-5 py-2 text-xs font-medium text-[#f5f0e6] transition hover:bg-[#111111]/85"
                           >
-                            Explore Product <span aria-hidden="true">↗</span>
+                            Shop now
                           </Link>
                         </div>
                       </div>
@@ -276,130 +170,77 @@ export default async function HomePage() {
                 })}
               </div>
             )}
-          </div>
-        </section>
 
-        {/* Section 5: Cinematic Product Storytelling */}
-        <section
-          aria-labelledby="motion-film-heading"
-          className="border-y border-[#f5f0e6]/15 bg-[#0b0b0b] px-4 py-16 sm:px-6 sm:py-24"
-        >
-          <div className="mx-auto max-w-6xl">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-xs uppercase tracking-[0.22em] text-[#b5afa4]">
-                  Product Storytelling
-                </p>
-                <h2
-                  id="motion-film-heading"
-                  className="mt-1 text-2xl font-medium uppercase tracking-[0.14em]"
-                >
-                  BELONG — Motion Film
-                </h2>
-              </div>
-              <p className="max-w-sm text-xs leading-relaxed text-[#f5f0e6]/70">
-                Silhouette · Material &amp; Hardware · Organized Compartments · Everyday Carry
-              </p>
-            </div>
-
-            <div className="relative mt-8 aspect-video w-full overflow-hidden border border-[#f5f0e6]/20 bg-[#141414]">
-              <video
-                src="/videos/belong-motion-film.mp4"
-                poster="/images/editorial/lifestyle-feature.jpg"
-                autoPlay
-                muted
-                loop
-                playsInline
-                controls
-                preload="metadata"
-                aria-label="BELONG Motion Film showcasing silhouettes, materials, hardware, and everyday carry"
-                className="h-full w-full object-cover motion-reduce:hidden"
-              />
-              <Image
-                src="/images/editorial/lifestyle-feature.jpg"
-                alt="BELONG — Motion Film poster"
-                fill
-                sizes="(min-width: 1280px) 1152px, 100vw"
-                className="hidden object-cover motion-reduce:block"
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Section 6: Brand Philosophy */}
-        <section
-          aria-labelledby="philosophy-heading"
-          className="bg-[#f3ede3] px-4 py-16 text-[#111111] sm:px-6 sm:py-24"
-        >
-          <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-6">
-              <p className="text-xs uppercase tracking-[0.22em] text-[#57524b]">Brand Philosophy</p>
-              <h2
-                id="philosophy-heading"
-                className="mt-3 text-3xl font-medium leading-tight tracking-tight sm:text-4xl"
-              >
-                Thoughtfully designed everyday essentials, built without excess.
-              </h2>
-              <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#57524b]">
-                BELONG focuses on clean geometry, durable hardware, and practical internal
-                organization — crafted to transition effortlessly between work, travel, and daily
-                city movement.
-              </p>
-              <div className="mt-7">
+            {products.length > 0 ? (
+              <div className="mt-10 text-center">
                 <Link
-                  href="/about"
-                  className="inline-flex items-center gap-2 border-b border-[#111111] pb-1 text-xs font-medium uppercase tracking-[0.18em] text-[#111111]"
+                  href="/products"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#111111] px-6 py-2.5 text-xs font-medium uppercase tracking-[0.18em] text-[#111111] transition hover:bg-[#111111] hover:text-[#f5f0e6]"
                 >
-                  Read Our Story ↗
+                  View Full Catalogue <span aria-hidden="true">→</span>
                 </Link>
               </div>
-            </div>
-            <div className="lg:col-span-6">
-              <div className="relative aspect-[4/3] overflow-hidden border border-[#111111]/15 bg-[#ebe3d5]">
-                <Image
-                  src="/images/editorial/craftsmanship-detail.jpg"
-                  alt="BELONG craftsmanship — matte black leather, ballistic nylon, and anodized hardware"
-                  fill
-                  sizes="(min-width: 1024px) 50vw, 100vw"
-                  className="object-cover"
-                />
-              </div>
-            </div>
+            ) : null}
           </div>
         </section>
 
-        {/* Section 7: Customer Trust (Strictly Grounded in Implemented Policies) */}
+        {/* 4A. Bottom Illustrative Video Section 1 — Mokobara Reference (Full-Bleed Campaign Slot) */}
         <section
-          aria-label="Customer assurances"
-          className="border-t border-[#111111]/12 bg-[#ebe3d5] px-4 py-12 text-[#111111] sm:px-6"
+          aria-labelledby="bottom-video-1-heading"
+          className="w-full border-t border-[#f5f0e6]/15 bg-[#0b0b0b]"
         >
-          <div className="mx-auto grid max-w-6xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="border-l border-[#111111]/25 pl-4">
-              <p className="text-xs font-medium uppercase tracking-[0.16em]">Pan-India Shipping</p>
-              <p className="mt-1 text-xs text-[#57524b]">
-                Location-based shipping fees disclosed upfront at checkout.
-              </p>
+          <div className="relative flex aspect-[4/5] w-full flex-col items-center justify-center overflow-hidden bg-[#141414] px-6 py-12 text-center sm:aspect-[16/9] sm:max-h-[600px]">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#f5f0e6]/40 bg-[#0b0b0b]/60 text-sm text-[#f5f0e6]">
+              ▶
             </div>
-            <div className="border-l border-[#111111]/25 pl-4">
-              <p className="text-xs font-medium uppercase tracking-[0.16em]">Secure Checkout</p>
-              <p className="mt-1 text-xs text-[#57524b]">
-                Server-verified pricing and Razorpay-secured online payments.
+            <p className="mt-4 text-[11px] uppercase tracking-[0.24em] text-[#b5afa4]">
+              Designed For Everyday Carry
+            </p>
+            <h2
+              id="bottom-video-1-heading"
+              className="mt-1.5 text-lg font-medium uppercase tracking-[0.14em] text-[#f5f0e6] sm:text-xl"
+            >
+              Campaign Video Placeholder 01
+            </h2>
+            <p className="mt-2 max-w-md text-xs text-[#b5afa4]">
+              Full-bleed visual showcase slot reserved for lifestyle &amp; campaign motion.
+            </p>
+          </div>
+        </section>
+
+        {/* 4B. Bottom Illustrative Video Section 2 — Mokobara Reference (Craft & Engineering Slot) */}
+        <section
+          aria-labelledby="bottom-video-2-heading"
+          className="w-full border-t border-[#111111]/12 bg-[#ebe3d5] text-[#111111]"
+        >
+          <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+            <div className="max-w-xl">
+              <p className="text-[11px] uppercase tracking-[0.22em] text-[#57524b]">
+                Craft &amp; Hardware
               </p>
+              <h2
+                id="bottom-video-2-heading"
+                className="mt-1.5 text-xl font-medium tracking-tight sm:text-2xl"
+              >
+                Thoughtful hardware, balanced structure, and organized interiors built for daily
+                movement.
+              </h2>
             </div>
-            <div className="border-l border-[#111111]/25 pl-4">
-              <p className="text-xs font-medium uppercase tracking-[0.16em]">Cash on Delivery</p>
-              <p className="mt-1 text-xs text-[#57524b]">
-                ₹0 COD fee on eligible ready-stock orders between ₹499 and ₹5,000.
-              </p>
+          </div>
+
+          <div className="relative flex aspect-[4/5] w-full flex-col items-center justify-center overflow-hidden border-t border-[#111111]/12 bg-[#181715] px-6 py-12 text-center text-[#f5f0e6] sm:aspect-[16/9] sm:max-h-[580px]">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#f5f0e6]/40 bg-[#0b0b0b]/60 text-sm text-[#f5f0e6]">
+              ▶
             </div>
-            <div className="border-l border-[#111111]/25 pl-4">
-              <p className="text-xs font-medium uppercase tracking-[0.16em]">
-                Pre-Dispatch Refunds
-              </p>
-              <p className="mt-1 text-xs text-[#57524b]">
-                Full refund including shipping when an entire shipment is cancelled pre-dispatch.
-              </p>
-            </div>
+            <p className="mt-4 text-[11px] uppercase tracking-[0.24em] text-[#b5afa4]">
+              Materials &amp; Structure
+            </p>
+            <p className="mt-1.5 text-lg font-medium uppercase tracking-[0.14em]">
+              Craftsmanship Video Placeholder 02
+            </p>
+            <p className="mt-2 max-w-md text-xs text-[#b5afa4]">
+              Dedicated slot for exploded-view, stitching, and compartment walkthrough video.
+            </p>
           </div>
         </section>
       </main>
