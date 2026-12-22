@@ -1,9 +1,12 @@
 export {
   createAdminProduct,
+  getCachedPublicProductBySlug,
   getPublicProductBySlug,
   listAdminProducts,
+  listCachedPublicCollections,
   listPublicCollections,
   listPublicProducts,
+  listRelatedPublicProducts,
   updateAdminProduct,
 } from './catalogue.service';
 export {

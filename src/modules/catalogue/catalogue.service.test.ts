@@ -66,6 +66,20 @@ function createMemoryCatalogueDeps(isAdminMfa: boolean = true): {
         null
       );
     },
+    async findRelatedProducts(excludeProductId, _collectionSlug, limit = 3) {
+      return products
+        .filter((p) => p.status === 'published' && p.id !== excludeProductId)
+        .slice(0, limit)
+        .map((p) => ({
+          id: p.id,
+          slug: p.slug,
+          title: p.title,
+          pricePaise: p.variants[0]?.pricePaise ?? null,
+          media: p.media[0]
+            ? { objectKey: p.media[0].objectKey, altText: p.media[0].altText }
+            : null,
+        }));
+    },
     async listCollections() {
       return [];
     },

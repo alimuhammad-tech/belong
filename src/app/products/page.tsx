@@ -3,11 +3,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { StorefrontFooter } from '@/components/StorefrontFooter';
 import { StorefrontHeader } from '@/components/StorefrontHeader';
+import { getServerEnv } from '@/lib/env';
 import { resolveMediaUrl } from '@/lib/media-url';
 import {
   formatInrFromPaise,
+  listCachedPublicCollections,
   listProductsQuerySchema,
-  listPublicCollections,
   listPublicProducts,
   type CollectionDto,
   type PaginatedProductsDto,
@@ -55,7 +56,7 @@ async function loadProductsData(rawParams: {
   try {
     const [page, collections] = await Promise.all([
       listPublicProducts(parsed.data),
-      listPublicCollections(),
+      listCachedPublicCollections(),
     ]);
     return { page, collections, dbError: false };
   } catch {
@@ -66,13 +67,7 @@ async function loadProductsData(rawParams: {
 export default async function ProductsPage({ searchParams }: ProductsPageProps) {
   const params = await searchParams;
   const { page, collections, dbError } = await loadProductsData(params);
-  const filterCollections =
-    collections.length > 0
-      ? collections
-      : [
-          { id: 'entry', slug: 'entry', title: 'Entry', description: null },
-          { id: 'core', slug: 'core', title: 'Core', description: null },
-        ];
+  const r2PublicBaseUrl = getServerEnv().R2_PUBLIC_BASE_URL ?? null;
 
   const nextParams = new URLSearchParams();
   if (params.collection) nextParams.set('collection', params.collection);
@@ -80,7 +75,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   if (page.nextCursor) nextParams.set('cursor', page.nextCursor);
 
   const activeCollection = params.collection
-    ? filterCollections.find((c) => c.slug === params.collection)
+    ? collections.find((c) => c.slug === params.collection)
     : undefined;
 
   return (
@@ -88,6 +83,13 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
       <StorefrontHeader collections={collections} />
 
       <main id="main-content" className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+        <Link
+          href="/"
+          aria-label="Back to home"
+          className="mb-5 inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-[#57524b] transition hover:text-[#111111]"
+        >
+          <span aria-hidden="true">←</span> Back
+        </Link>
         <div className="flex flex-col gap-6 border-b border-[#111111]/15 pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs uppercase tracking-[0.22em] text-[#57524b]">Storefront</p>
@@ -117,37 +119,59 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
           </form>
         </div>
 
-        <div className="mt-5 flex flex-wrap gap-3 text-xs uppercase tracking-[0.16em]">
-          <Link
-            href="/products"
-            className={`border px-4 py-2 ${!params.collection ? 'border-[#111111] bg-[#111111] text-[#f5f0e6]' : 'border-[#111111]/25 text-[#111111]/80 hover:border-[#111111]'}`}
-          >
-            All
-          </Link>
-          {filterCollections.map((col) => (
+        {collections.length > 0 ? (
+          <div className="mt-5 flex flex-wrap gap-3 text-xs uppercase tracking-[0.16em]">
             <Link
-              key={col.slug}
-              href={`/products?collection=${encodeURIComponent(col.slug)}`}
-              className={`border px-4 py-2 ${params.collection === col.slug ? 'border-[#111111] bg-[#111111] text-[#f5f0e6]' : 'border-[#111111]/25 text-[#111111]/80 hover:border-[#111111]'}`}
+              href="/products"
+              className={`border px-4 py-2 ${!params.collection ? 'border-[#111111] bg-[#111111] text-[#f5f0e6]' : 'border-[#111111]/25 text-[#111111]/80 hover:border-[#111111]'}`}
             >
-              {col.title}
+              All
             </Link>
-          ))}
-        </div>
+            {collections.map((col) => (
+              <Link
+                key={col.slug}
+                href={`/products?collection=${encodeURIComponent(col.slug)}`}
+                className={`border px-4 py-2 ${params.collection === col.slug ? 'border-[#111111] bg-[#111111] text-[#f5f0e6]' : 'border-[#111111]/25 text-[#111111]/80 hover:border-[#111111]'}`}
+              >
+                {col.title}
+              </Link>
+            ))}
+          </div>
+        ) : null}
 
         {dbError ? (
           <p className="mt-10 text-sm text-[#57524b]">
             Catalogue unavailable right now. Please try again in a moment.
           </p>
         ) : page.items.length === 0 ? (
-          <div className="mt-10 border border-[#111111]/15 bg-[#ebe3d5] p-10 text-center">
-            <p className="text-sm text-[#57524b]">No published products match this filter.</p>
+          <div className="mt-10 border border-[#111111]/15 bg-[#ebe3d5] px-6 py-16 text-center sm:px-10">
+            <p className="text-[11px] uppercase tracking-[0.24em] text-[#57524b]">
+              BELONG Catalogue
+            </p>
+            <h2 className="mt-3 text-2xl font-medium uppercase tracking-tight text-[#111111]">
+              {params.collection || params.q
+                ? 'No Pieces Match This Selection'
+                : 'Our Collection Is Coming Soon'}
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#57524b]">
+              {params.collection || params.q
+                ? 'Try clearing your filter or search query to explore all available bags.'
+                : 'Something worth carrying is on its way.'}
+            </p>
+            {params.collection || params.q ? (
+              <Link
+                href="/products"
+                className="mt-6 inline-block border border-[#111111] bg-[#111111] px-5 py-2.5 text-xs uppercase tracking-[0.18em] text-[#f5f0e6] hover:bg-transparent hover:text-[#111111]"
+              >
+                View All
+              </Link>
+            ) : null}
           </div>
         ) : (
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {page.items.map((product) => {
+            {page.items.map((product, index) => {
               const primaryVariant = product.variants[0];
-              const mediaUrl = resolveMediaUrl(product.media[0]?.objectKey);
+              const mediaUrl = resolveMediaUrl(product.media[0]?.objectKey, r2PublicBaseUrl);
               const mediaAlt = product.media[0]?.altText ?? product.title;
               return (
                 <Link
@@ -161,11 +185,13 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
                         src={mediaUrl}
                         alt={mediaAlt}
                         fill
+                        priority={index < 3}
+                        loading={index < 3 ? 'eager' : 'lazy'}
                         sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                         className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                       />
                     ) : (
-                      <span className="p-6 text-center text-xs uppercase tracking-[0.18em] text-[#57524b] transition-transform duration-500 group-hover:scale-[1.03]">
+                      <span className="p-6 text-center text-xs uppercase tracking-[0.18em] text-[#57524b]">
                         {mediaAlt}
                       </span>
                     )}

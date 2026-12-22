@@ -11,9 +11,9 @@ export function StorefrontFooter() {
               <Image
                 src="/images/logo/belong-logo.png"
                 alt="BELONG"
-                width={1495}
-                height={241}
-                className="h-5 w-auto"
+                width={289}
+                height={37}
+                className="h-4 w-auto"
               />
             </Link>
             <p className="mt-3 max-w-sm text-xs leading-relaxed text-[#f5f0e6]/70">

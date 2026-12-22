@@ -16,9 +16,12 @@ const LEGACY_MEDIA_MAP: Record<string, string> = {
 
 /**
  * Resolves a stored product media `objectKey` to a renderable image URL.
- * Maps seeded placeholder/dev keys to local `/images/...` assets.
+ * Supports local `/images/...` paths, full `https://` URLs, and R2 object keys when a public base URL is configured.
  */
-export function resolveMediaUrl(objectKey: string | null | undefined): string | null {
+export function resolveMediaUrl(
+  objectKey: string | null | undefined,
+  r2PublicBaseUrl?: string | null,
+): string | null {
   if (!objectKey) {
     return null;
   }
@@ -43,6 +46,13 @@ export function resolveMediaUrl(objectKey: string | null | undefined): string | 
 
   if (trimmed.startsWith('images/')) {
     return `/${trimmed}`;
+  }
+
+  const base = (r2PublicBaseUrl ?? process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL ?? '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (base) {
+    return `${base}/${trimmed.replace(/^\/+/, '')}`;
   }
 
   return null;

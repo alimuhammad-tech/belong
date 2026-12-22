@@ -103,10 +103,10 @@ export function StorefrontHeader({
             <Image
               src="/images/logo/belong-logo.png"
               alt="BELONG"
-              width={1495}
-              height={241}
+              width={289}
+              height={37}
               priority
-              className="h-5 w-auto sm:h-6"
+              className="h-4 w-auto sm:h-5"
             />
           </Link>
         </div>

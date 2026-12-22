@@ -13,9 +13,14 @@ import type { ReviewDto } from '@/modules/marketing/marketing.types';
 interface ProductDetailClientProps {
   product: ProductDto;
   reviews: ReviewDto[];
+  r2PublicBaseUrl?: string | null;
 }
 
-export function ProductDetailClient({ product, reviews }: ProductDetailClientProps) {
+export function ProductDetailClient({
+  product,
+  reviews,
+  r2PublicBaseUrl,
+}: ProductDetailClientProps) {
   const router = useRouter();
   const { addItem, loading: cartLoading, error: cartError } = useCart();
 
@@ -67,20 +72,8 @@ export function ProductDetailClient({ product, reviews }: ProductDetailClientPro
     }
   };
 
-  const mediaList =
-    product.media.length > 0
-      ? product.media
-      : [
-          {
-            id: 'placeholder-1',
-            objectKey: '',
-            altText: `${product.title} — Studio View`,
-            mediaType: 'image' as const,
-            sortOrder: 0,
-          },
-        ];
-
-  const activeMedia = mediaList[activeMediaIndex] ?? mediaList[0]!;
+  const mediaList = product.media;
+  const activeMedia = mediaList[activeMediaIndex] ?? mediaList[0] ?? null;
 
   return (
     <div className="pb-20 lg:pb-0">
@@ -90,7 +83,7 @@ export function ProductDetailClient({ product, reviews }: ProductDetailClientPro
           {mediaList.length > 1 ? (
             <div className="flex shrink-0 gap-3 overflow-x-auto sm:w-20 sm:flex-col">
               {mediaList.map((item, idx) => {
-                const thumbUrl = resolveMediaUrl(item.objectKey);
+                const thumbUrl = resolveMediaUrl(item.objectKey, r2PublicBaseUrl);
                 return (
                   <button
                     key={item.id}
@@ -108,6 +101,7 @@ export function ProductDetailClient({ product, reviews }: ProductDetailClientPro
                         src={thumbUrl}
                         alt={item.altText ?? `${product.title} view ${idx + 1}`}
                         fill
+                        loading="lazy"
                         sizes="80px"
                         className="object-cover"
                       />
@@ -121,13 +115,15 @@ export function ProductDetailClient({ product, reviews }: ProductDetailClientPro
           ) : null}
 
           {(() => {
-            const activeUrl = resolveMediaUrl(activeMedia.objectKey);
+            const activeUrl = activeMedia
+              ? resolveMediaUrl(activeMedia.objectKey, r2PublicBaseUrl)
+              : null;
             return (
               <div className="relative flex aspect-[4/5] min-w-0 w-full flex-1 flex-col items-center justify-center overflow-hidden border border-[#111111]/15 bg-[#e6ddd0] text-center">
-                {activeUrl && activeMedia.mediaType !== 'video' ? (
+                {activeUrl && activeMedia?.mediaType !== 'video' ? (
                   <Image
                     src={activeUrl}
-                    alt={activeMedia.altText ?? `${product.title} — Studio View`}
+                    alt={activeMedia?.altText ?? product.title}
                     fill
                     priority
                     sizes="(min-width: 1024px) 58vw, 100vw"
@@ -136,9 +132,8 @@ export function ProductDetailClient({ product, reviews }: ProductDetailClientPro
                 ) : (
                   <div className="p-8">
                     <p className="text-xs uppercase tracking-[0.2em] text-[#57524b]">
-                      {activeMedia.mediaType === 'video' ? 'Product Video' : 'Studio Photography'}
+                      {activeMedia?.mediaType === 'video' ? 'Product Video' : product.title}
                     </p>
-                    <p className="mt-2 text-sm text-[#111111]/80">{activeMedia.altText}</p>
                   </div>
                 )}
               </div>

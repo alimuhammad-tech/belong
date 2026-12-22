@@ -1,10 +1,15 @@
 import 'server-only';
+import { cache } from 'react';
 import { AppError } from '@/lib/api-error';
 import {
   requireAdminWithMfa,
   type IdentityDependencies,
 } from '@/modules/identity/identity.service';
-import { prismaCatalogueRepository, type CatalogueRepository } from './catalogue.repository';
+import {
+  prismaCatalogueRepository,
+  type CatalogueRepository,
+  type RelatedProductSummary,
+} from './catalogue.repository';
 import type {
   CollectionDto,
   CreateProductInput,
@@ -46,6 +51,26 @@ export async function getPublicProductBySlug(
   }
   return product;
 }
+
+/**
+ * Request-memoized product lookup to avoid duplicate DB queries between generateMetadata and page render.
+ */
+export const getCachedPublicProductBySlug = cache(async (slug: string): Promise<ProductDto> => {
+  return getPublicProductBySlug(slug);
+});
+
+export async function listRelatedPublicProducts(
+  excludeProductId: string,
+  collectionSlug?: string,
+  limit = 3,
+  deps: CatalogueDependencies = defaultDeps,
+): Promise<RelatedProductSummary[]> {
+  return deps.repository.findRelatedProducts(excludeProductId, collectionSlug, limit);
+}
+
+export const listCachedPublicCollections = cache(async (): Promise<CollectionDto[]> => {
+  return listPublicCollections();
+});
 
 export async function listPublicCollections(
   deps: CatalogueDependencies = defaultDeps,
